@@ -1,6 +1,6 @@
 # Arquitetura
 
-> Como o gesto sai da mão e chega no robô, do jeito que está pensado hoje. Atualizado em 12/10/2026. **Nada rodou em hardware ainda**; a ponte só foi testada em modo `mock`.
+> Como o gesto sai da mão e chega no robô. Atualizado em 19/11/2026. O caminho A rodou no robô em 05/11/2026: gestos vistos pelos óculos -> celular -> ponte no PC -> Go2 comum (firmware 1.1.7), com truques e `parar`. O caminho B ainda não rodou.
 
 ## Objetivo
 
@@ -47,14 +47,15 @@ A ponte troca de backend com uma opção na linha de comando. Celular, gestos e 
 | | A. Laptop + WebRTC | B. Jetson + SDK oficial |
 |---|---|---|
 | Rota | Celular -> Wi-Fi -> laptop (`ponte.py --robo go2-webrtc`) -> Wi-Fi, WebRTC -> Go2 | Celular -> Wi-Fi -> Jetson (`ponte.py --robo go2`) -> cabo interno, DDS -> Go2 |
+| Robôs | Go2 comum e Go2 EDU | Só Go2 EDU: o comum não tem Jetson |
 | Peça extra | Nenhuma | Adaptador Wi-Fi USB no Jetson |
-| Situação | Um amigo já teleoperou um Go2 EDU assim, pelo terminal | Nada testado ainda |
+| Situação | **Testado em 05/11/2026** num Go2 comum: truques e `parar` pelos óculos. Antes, um amigo já tinha teleoperado um Go2 EDU assim | Nada testado ainda |
 | Onde fica a ponte | No laptop, fora do robô | No robô |
 | Se a ponte cair | A testar: o robô para sozinho? | O vigia fica no robô e para |
 | Firmware novo | Pode quebrar (a 1.1.15 passou a exigir chave AES) | Não afeta |
 | Suporte | Comunidade (engenharia reversa) | Oficial da Unitree |
 
-**Decisão:** começar pelo **A** para mover o robô logo; o **B** é o destino final. O caminho A é o mesmo do [vídeo de referência](pesquisa.md#como-a-comunicação-acontece), com o laptop no lugar do Mac.
+**Decisão:** começar pelo **A** para mover o robô logo (no Go2 comum, é o único); no EDU, o **B** é o destino final. As duas trilhas estão no [plano](plano.md#uma-base-e-duas-trilhas). O caminho A é o mesmo do [vídeo de referência](pesquisa.md#como-a-comunicação-acontece), com o laptop no lugar do Mac.
 
 ## Rede Wi-Fi do caminho B
 
@@ -103,7 +104,7 @@ O DDS continua só no cabo (`eth0`, como `ponte.py` já faz). Pelo Wi-Fi passa s
 
 Uma AprilTag (marcador impresso que a câmera localiza em 3D) vai nas costas do Go2. A câmera vê a tag e o dedo no mesmo quadro. Uma reta sai da câmera, passa pela ponta do dedo e cruza o chão; o ponto de encontro, no referencial da tag, é o alvo. A ponte recebe `{"tipo":"ir_para","x":..,"y":..}` e leva o robô até lá em malha fechada pela odometria.
 
-O marcador AR flutuante do vídeo de referência não se reproduz: o Ray-Ban Meta Gen 2 não tem tela nem rastreamento de mão.
+O marcador AR flutuante do vídeo de referência não se reproduz: o Ray-Ban Meta Gen 2 não tem tela nem rastreamento de mão. **O retorno visual fica na tela do celular**, que já mostra o vídeo dos óculos com os pontos da mão por cima. No modo apontar, a tela desenha também a tag, a reta do dedo e o alvo no chão, e o robô só sai depois de um gesto de confirmação. Para quem está de óculos e não quer olhar o celular, o retorno vai por som no alto-falante dos óculos (por exemplo, "alvo a 2 metros, confirme"). Nesse modo, a imagem aparece inteira, sem o corte que enche a tela hoje, para o alvo não ficar fora da área visível.
 
 ## Segurança
 
@@ -115,8 +116,8 @@ O marcador AR flutuante do vídeo de referência não se reproduz: o Ray-Ban Met
 | Celular desconectou -> `StopMove` | `ponte.py` |
 | "Parar" passa na frente de tudo, sem cooldown | `ponte.py` |
 | No G1, nunca `Damp` (ele cai) | `ponte.py` |
-| Todo comando de movimento expira e precisa ser renovado | Planejado |
-| Velocidade limitada na ponte | Planejado |
+| Todo comando de movimento expira em 1 s e precisa ser renovado | `ponte.py` |
+| Velocidade limitada na ponte (0,3 m/s, 0,6 rad/s) | `ponte.py` |
 | G1 no pórtico nos primeiros testes | Procedimento de teste |
 
 ## Diagrama detalhado
@@ -209,6 +210,10 @@ sequenceDiagram
 - **Reconhecimento em primeira pessoa:** quão bem o MediaPipe vê a mão vista de trás e cortada na borda.
 - **Caminho A:** o que o Go2 faz quando a ponte cai no meio de um movimento.
 
-## Depois: voz
+## Voz
 
-Serve para validar o ciclo comando -> robô responde, tudo via óculos e celular. No Android o microfone dos óculos derruba o vídeo, então os caminhos a testar são: áudio dentro do stream da câmera (beta no SDK, sem HFP), microfone do próprio celular, ou alternar entre modo voz e modo gesto. O reconhecimento de fala seria local no celular, mandando os mesmos comandos JSON para a ponte.
+**Protótipo do Lucas (relato de 19/11/2026; o código ainda não está no repositório):** um LLM rodando no PC recebe a fala em linguagem natural, manda comandos para o Go2 de verdade e responde por voz (TTS). Ainda sem o celular e sem os óculos.
+
+Para entrar no projeto, a voz segue a mesma regra dos gestos: o LLM escolhe **só entre as ações da lista fechada** e manda pela ponte, que valida, limita e para o robô se algo cair ([`AGENTS.md`](../AGENTS.md#regras-de-segurança-não-negociáveis)). Ainda não sabemos se o protótipo já passa pela ponte.
+
+Onde fica o microfone, a decidir: no PC (como no protótipo; vale testar os óculos pareados no PC como microfone), no celular ou nos óculos pelo celular. No Android, o microfone dos óculos junto com a câmera derruba o vídeo ([issue #159](https://github.com/facebook/meta-wearables-dat-android/issues/159)), então pelos óculos as opções são o áudio dentro do stream da câmera (beta no SDK, sem HFP) ou alternar entre modo voz e modo gesto. O TTS do protótipo serve também de retorno para quem está de óculos, inclusive no apontar.

@@ -11,7 +11,7 @@ Controlar os robôs Unitree **Go2 EDU** (primeiro) e **G1 EDU** (depois) com ges
        --Wi-Fi, WebSocket JSON--> ponte.py (Python) --WebRTC ou DDS--> robô
 ```
 
-Antes de mudar algo grande, leia: [`docs/plano.md`](docs/plano.md) (semanas e checkpoints), [`docs/arquitetura.md`](docs/arquitetura.md) (como e por quê) e [`docs/pesquisa.md`](docs/pesquisa.md) (SDKs, fontes). O estado atual de cada parte está no [README](README.md#estado).
+Antes de mudar algo grande, leia: [`docs/plano.md`](docs/plano.md) (o que falta, por trilha), [`docs/arquitetura.md`](docs/arquitetura.md) (como e por quê), [`docs/operacao.md`](docs/operacao.md) (como ligar tudo e testar com o robô) e [`docs/pesquisa.md`](docs/pesquisa.md) (SDKs, fontes). O estado atual de cada parte está **só** no [README](README.md#estado).
 
 ## Mapa do repositório
 
@@ -23,7 +23,8 @@ Antes de mudar algo grande, leia: [`docs/plano.md`](docs/plano.md) (semanas e ch
 | `mvp-gesto/teclado.py` | Cliente de teste: manda ações digitadas, com heartbeat. `segurar` e `teste_heartbeat` servem para os testes de parada. |
 | `mvp-gesto/checar_go2.py` | 1º passo da sessão com o robô: conecta por WebRTC e lê o modo, sem mover nada. |
 | `mvp-gesto/tests/` | `unittest` do filtro, da ponte e do teclado, sem robô e sem câmera. |
-| `app-android/` | App Android: câmera do celular ou dos óculos (SDK Meta DAT) -> MediaPipe -> filtro -> ponte. Como rodar em [`app-android/README.md`](app-android/README.md); especificação em [`docs/guia-app-android.md`](docs/guia-app-android.md). |
+| `app-android/` | App Android: câmera do celular ou dos óculos (SDK Meta DAT) -> MediaPipe -> filtro -> ponte. Como rodar e o que cuidar ao mexer nele: [`app-android/README.md`](app-android/README.md). |
+| `dados/` | CSVs gravados pelo app (gesto e confiança de cada quadro) e o script que os resume. |
 
 ## App Android (`app-android/`)
 
@@ -46,6 +47,8 @@ python gesto_webcam.py --video x.mp4 --ponte nenhuma --log x.csv   # medir em v�
 python teclado.py                   # no lugar da webcam: frente, parar, mover 0.2 0 0, segurar frente 3, teste_heartbeat
 ```
 
+No Windows: `.venv\Scripts\activate` no lugar do `source`, e `$env:PYTHONUTF8 = "1"` antes da ponte (sem isso a biblioteca WebRTC quebra ao imprimir emoji). Mais em [`docs/operacao.md`](docs/operacao.md).
+
 O modelo `gesture_recognizer.task` é baixado sozinho na primeira execução (fica fora do git). Se o `pip` falhar com `SSLEOFError` no `files.pythonhosted.org`, é a rede ou o sandbox, não o `requirements.txt`: tente de novo fora do sandbox.
 
 ## Regras de segurança (não negociáveis)
@@ -64,7 +67,9 @@ O código comanda robôs de verdade, de 15 kg (Go2) e 35 kg (G1).
 ## Decisões já tomadas (não reabrir sem motivo novo)
 
 - **Sem simulação.** O `unitree_mujoco` não tem os comandos de alto nível (`Move`, `Hello`...) e não há política de locomoção pronta para o Go2. Desenvolve-se em `mock` e testa-se no robô real.
-- **Dois caminhos até o robô:** A = ponte no laptop + WebRTC (começar por ele); B = ponte no Jetson do robô + SDK oficial (destino final). O Jetson do Go2 EDU não tem Wi-Fi: precisa de adaptador USB.
+- **Dois caminhos até o robô:** A = ponte no PC + WebRTC; B = ponte no Jetson do robô + SDK oficial. O Jetson do Go2 EDU não tem Wi-Fi: precisa de adaptador USB.
+- **Uma base e duas trilhas** ([plano](docs/plano.md#uma-base-e-duas-trilhas)): o Go2 comum, que é o robô testado, só tem o caminho A, porque não tem Jetson; o Go2 EDU tem os dois, e o B é o destino dele. App, gestos, filtro, protocolo e ponte são os mesmos nas duas.
+- **Não atualizar o firmware do Go2 comum** (1.1.7): a partir do 1.1.15 ele exige a chave AES, e há relato de Go2 comum que não conecta no 1.1.15.
 - **A ponte fica em Python**; o celular só reconhece e manda comandos.
 - **MediaPipe fixado em 0.10.35** (a 1.x não foi testada).
 
@@ -74,10 +79,11 @@ Ao mudar um destes, atualize os outros no mesmo commit:
 
 | O quê | Onde |
 |---|---|
-| Protocolo JSON | comentário do topo de `ponte.py`, `docs/arquitetura.md`, `docs/guia-app-android.md`, app Android |
-| Mapa gesto -> ação | `MAPA` em `gesto_webcam.py`, `mvp-gesto/README.md`, `docs/guia-app-android.md`, app Android |
-| Regras do filtro (confiança 0,65 / 0,55 no parar; 500 ms / 200 ms no parar) | `filtro.py` e sua versão em Kotlin, com os mesmos casos de teste |
-| Estado do projeto | tabela "Estado" do `README.md` e do `mvp-gesto/README.md` |
+| Protocolo JSON | comentário do topo de `ponte.py`, `docs/arquitetura.md`, `ClientePonte.kt` |
+| Mapa gesto -> ação | `MAPA` em `gesto_webcam.py`, `MAPAS` em `FiltroGesto.kt`, `mvp-gesto/README.md` |
+| Regras do filtro (confiança 0,65 / 0,55 no parar; 500 ms / 200 ms no parar) | `filtro.py` e `FiltroGesto.kt`, com os mesmos casos de teste |
+| Estado do projeto | **só** a tabela "Estado" do `README.md`; os outros documentos apontam para ela |
+| Número de testes | `AGENTS.md`, `mvp-gesto/README.md`, `app-android/README.md`, tabela "Estado" do `README.md` |
 
 ## Convenções
 
@@ -86,4 +92,5 @@ Ao mudar um destes, atualize os outros no mesmo commit:
 - Docs: frases curtas, tabelas, datas absolutas (dd/mm/aaaa), fonte com link para cada afirmação sobre hardware ou SDK. O que é dedução ou não foi testado aparece marcado como tal.
 - Testes com `unittest` da biblioteca padrão; o `RoboMock` guarda as chamadas em `chamadas` para os testes conferirem.
 - Git: trabalhar em branch, nunca commitar direto no `main`; PR para o `main`.
+- Mudança em `ponte.py` (protocolo, paradas, limites) passa por quem cuida do robô antes de entrar.
 - Afirmar só o que foi verificado: "testado em mock" e "testado no robô" são coisas diferentes, e a doc deixa claro qual é qual.

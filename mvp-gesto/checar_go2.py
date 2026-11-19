@@ -19,6 +19,12 @@ from ponte import RoboGo2WebRTC
 
 API_LER_MODO = 1001  # motion_switcher: só lê o modo atual (1002 troca; aqui nunca)
 
+# modos em que a ponte deve funcionar (a ponte não troca o modo)
+MODOS = {
+    "mcf": "testado no robô (Go2 comum, firmware 1.1.7, 05/11/2026)",
+    "normal": "mesmos api_id do mcf (docs/pesquisa.md), mas ainda não testado no robô",
+}
+
 # o que fazer para cada erro da biblioteca (nomes das classes de unitree_webrtc_connect 2.2.0)
 DICAS = {
     "LocalSignalingPortError": "O laptop não alcança o robô: confira o IP, se o robô está ligado e se os dois "
@@ -64,9 +70,12 @@ def main():
     print("Conectado.")
     try:
         modo = ler_modo(robo)
-        print(f"Modo de movimento: {modo}")
-        if modo != "normal":
-            print("Atenção: a ponte espera o modo 'normal'. Troque pelo controle ou pelo app da Unitree.")
+        print(f"Modo de movimento: {modo or '(sem nome)'}")
+        if modo in MODOS:
+            print(f"OK: {MODOS[modo]}.")
+        else:
+            print("Atenção: modo não testado, e o robô pode recusar os comandos. "
+                  "Troque para mcf ou normal pelo controle ou pelo app da Unitree.")
     finally:
         robo._rodar(robo.conn.disconnect(), robo.PRAZO_S)
     print("Pronto. Nenhum comando de movimento foi enviado.")

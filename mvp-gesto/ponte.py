@@ -150,7 +150,8 @@ class RoboGo2WebRTC:
     biblioteca e no SDK WebRTC da Unitree: é reenviado a cada 0,1 s. Truques e
     StopMove esperam a resposta, com prazo. Os api_id usados são iguais nos modos
     normal e MCF (firmware >= 1.1.7).
-    Não rodado num robô ainda.
+    Testado no robô em 05/11/2026 (Go2 comum, firmware 1.1.7, modo mcf): truques e
+    StopMove. O Move ainda não foi testado no robô.
     """
     PRAZO_S = 2.0          # resposta de StopMove e do envio de Move
     # O Go2 (firmware 1.1.7, modo mcf) só responde ao truque quando acaba: o Hello
