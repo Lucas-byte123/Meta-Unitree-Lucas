@@ -7,6 +7,7 @@ Manda heartbeat a cada 100 ms, como o app: o vigia da ponte fica ativo e para o
 robô se o heartbeat sumir por 0,3 s.
 
 Exemplos: cumprimentar | frente | girar_esq | parar | mover 0.2 0 0 (vx vy giro)
+          ir 1.0 0.5 (vai até o ponto, em m: x à frente, y à esquerda; a ponte precisa de odometria)
 
 Testes de parada (roteiro da 1ª sessão em docs/plano.md). Um "frente" dura só 1 s,
 pouco para digitar outra coisa no meio, então cada teste é um comando só:
@@ -35,6 +36,7 @@ MOVIMENTOS = {"frente", "tras", "girar_esq", "girar_dir"}
 AJUDA = ("truques: cumprimentar, sentar, levantar, alongar, high_five, palmas, soltar_braco\n"
          "movimento (1 s, renove para continuar): frente, tras, girar_esq, girar_dir\n"
          "velocidade livre: mover vx vy giro   (ex.: mover 0.2 0 0)\n"
+         "ir até um ponto: ir x y   (m; x à frente, y à esquerda; ex.: ir 1.0 0.5)\n"
          f"testes de parada: segurar frente 3 (até {SEGURAR_MAX_S:.0f} s)  |  teste_heartbeat\n"
          "parar a qualquer momento: parar   |   Ctrl+C sai (e a ponte para o robô)")
 
@@ -51,6 +53,12 @@ def montar(linha):
         except ValueError:
             raise ValueError("use números: mover 0.2 0 0") from None
         return {"tipo": "mover", "vx": vx, "vy": vy, "giro": giro, "id": novo_id()}
+    if partes[0] == "ir":
+        try:
+            x, y = map(float, partes[1:])
+        except ValueError:
+            raise ValueError("use: ir x y   (m; x à frente, y à esquerda; ex.: ir 1.0 0.5)") from None
+        return {"tipo": "ir_para", "x": x, "y": y, "id": novo_id()}
     return {"tipo": "acao", "acao": partes[0], "id": novo_id()}
 
 

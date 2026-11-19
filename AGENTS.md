@@ -25,6 +25,7 @@ Antes de mudar algo grande, leia: [`docs/plano.md`](docs/plano.md) (o que falta,
 | `mvp-gesto/tests/` | `unittest` do filtro, da ponte e do teclado, sem robô e sem câmera. |
 | `app-android/` | App Android: câmera do celular ou dos óculos (SDK Meta DAT) -> MediaPipe -> filtro -> ponte. Como rodar e o que cuidar ao mexer nele: [`app-android/README.md`](app-android/README.md). |
 | `dados/` | CSVs gravados pelo app (gesto e confiança de cada quadro) e o script que os resume. |
+| `mvp-gesto/` (apontar) | `geometria.py`, `tags.py`, `calibrar.py`, `gerar_impressao.py`, `apontar_quadros.py`, `ler_odometria.py`: o apontar com AprilTag ([`docs/apontar.md`](docs/apontar.md)). |
 
 ## App Android (`app-android/`)
 
@@ -40,7 +41,7 @@ Tudo do Python roda **de dentro de `mvp-gesto/`** e com o ambiente virtual ativo
 ```
 cd mvp-gesto
 python3.11 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-python -m unittest                  # 49 testes, ~13 s; rodar antes de todo commit que mexe em Python
+python -m unittest                  # 109 testes, ~15 s; rodar antes de todo commit que mexe em Python
 python ponte.py --robo mock         # terminal 1
 python gesto_webcam.py              # terminal 2 (webcam)
 python gesto_webcam.py --video x.mp4 --ponte nenhuma --log x.csv   # medir em vídeo gravado

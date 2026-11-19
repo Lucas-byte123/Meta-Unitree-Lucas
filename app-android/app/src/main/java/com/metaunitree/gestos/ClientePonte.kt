@@ -14,6 +14,8 @@ data class Ack(val ok: Boolean, val acao: String?, val erro: String?)
 
 /**
  * WebSocket com a ponte (protocolo no comentário do topo de mvp-gesto/ponte.py).
+ * O app manda acao e heartbeat. O ir_para (apontar) e a resposta ir_para_fim ainda
+ * não são usados aqui: entram com o modo apontar (docs/apontar.md, fase 5).
  *
  * Segurança: a ponte para o robô se ficar 300 ms sem heartbeat ou se a conexão cair.
  * Por isso quem chama heartbeat() é o processamento dos frames (se a câmera travar,
@@ -50,6 +52,10 @@ class ClientePonte(
                 if (minha != geracao) return
                 try {
                     val r = JSONObject(text)
+                    if (r.optString("tipo", "ack") != "ack") {
+                        Log.i(TAG, "mensagem da ponte que o app ainda não usa: $text")
+                        return
+                    }
                     aoResponder(Ack(r.optBoolean("ok"), r.optString("acao").ifEmpty { null }, r.optString("erro").ifEmpty { null }))
                 } catch (e: Exception) {
                     Log.w(TAG, "resposta da ponte não é JSON: $text")

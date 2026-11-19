@@ -1,5 +1,6 @@
 """Testes do teclado.py: os comandos dos testes de parada, contra a ponte em mock."""
 import asyncio
+import json
 import unittest
 from unittest import mock
 
@@ -22,15 +23,28 @@ class TestLerSegurar(unittest.TestCase):
                 teclado.ler_segurar(linha)
 
 
+class TestMontar(unittest.TestCase):
+    def test_ir_para(self):
+        msg = teclado.montar("ir 1.2 -0.5")
+        self.assertEqual((msg["tipo"], msg["x"], msg["y"]), ("ir_para", 1.2, -0.5))
+        self.assertTrue(msg["id"])
+
+    def test_ir_para_precisa_de_dois_numeros(self):
+        for linha in ("ir", "ir 1", "ir 1 2 3", "ir a b"):
+            with self.assertRaises(ValueError, msg=linha):
+                teclado.montar(linha)
+
+
 class TestComPonte(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.robo = ponte.RoboMock()
+        self.robo = ponte.RoboMock(escala_tempo=10)  # só o ir_para usa: o robô de mentira anda mais rápido
         self.ponte = ponte.Ponte(self.robo)
         self.vigia = asyncio.create_task(self.ponte.vigia_heartbeat())
         self.servidor = await websockets.serve(self.ponte.conexao, "localhost", 0)
         porta = self.servidor.sockets[0].getsockname()[1]
         self.ws = await websockets.connect(f"ws://localhost:{porta}")
-        self.t = teclado.Teclado(self.ws, escrever=lambda texto: None)
+        self.escrito = []
+        self.t = teclado.Teclado(self.ws, escrever=self.escrito.append)
         self.fundo = [asyncio.create_task(self.t.heartbeat()), asyncio.create_task(self.t.mostrar_respostas())]
 
     async def asyncTearDown(self):
@@ -64,6 +78,17 @@ class TestComPonte(unittest.IsolatedAsyncioTestCase):
         await asyncio.sleep(0.6)  # nenhuma renovação chega depois do parar
         self.assertEqual(self.robo.chamadas[-1], ("parar",))
         self.assertFalse(self.ponte.em_movimento())
+
+    async def test_ir_chega_e_mostra_o_fim(self):
+        await asyncio.sleep(0.15)  # o heartbeat do teclado já chegou à ponte
+        await self.t.tratar_linha("ir 0.6 0")
+        for _ in range(60):
+            if any("ir_para_fim" in e for e in self.escrito):
+                break
+            await asyncio.sleep(0.05)
+        fins = [json.loads(e) for e in self.escrito if "ir_para_fim" in e]
+        self.assertEqual([(f["ok"], f["motivo"]) for f in fins], [(True, "chegou")])
+        self.assertEqual(self.robo.chamadas[-1], ("parar",))
 
 
 if __name__ == "__main__":

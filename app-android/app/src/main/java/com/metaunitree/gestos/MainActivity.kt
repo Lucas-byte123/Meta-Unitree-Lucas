@@ -56,6 +56,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.meta.wearable.dat.camera.types.VideoQuality
 import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.types.Permission
 import com.meta.wearable.dat.core.types.PermissionStatus
@@ -91,10 +92,15 @@ data class EstadoTela(
     val fonte: String = "celular",
     val oculos: String = "",          // estado do SDK dos óculos, para mostrar na tela
     val quadro: android.graphics.Bitmap? = null, // último quadro dos óculos (no celular, a tela usa o PreviewView)
+    val gravando: Boolean = false,    // salvando quadros para o apontar (GravadorQuadros)
+    val quadrosSalvos: Int = 0,
 )
 
 // De onde vêm os quadros: câmera do celular, óculos, ou óculos falsos do SDK (câmera do celular passando pelo SDK).
 val FONTES = listOf("celular", "óculos", "falsos")
+
+// Resolução do vídeo dos óculos. Baixa (360x640) basta para a mão; média e alta são para o apontar.
+val QUALIDADES = linkedMapOf("baixa" to VideoQuality.LOW, "média" to VideoQuality.MEDIUM, "alta" to VideoQuality.HIGH)
 
 class MainActivity : ComponentActivity() {
     private val estado = MutableStateFlow(EstadoTela())
@@ -106,6 +112,7 @@ class MainActivity : ComponentActivity() {
     private var reconhecedor: ReconhecedorGesto? = null
     private val prefs by lazy { getSharedPreferences("gestos", MODE_PRIVATE) }
     private val registro by lazy { RegistroCsv(this) }
+    private val gravador by lazy { GravadorQuadros(this) { n -> estado.update { it.copy(quadrosSalvos = n) } } }
 
     @Volatile private var filtro = FiltroGesto(MAPAS.getValue("go2"))
     private var ultimoHeartbeat = 0L
@@ -190,6 +197,16 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     aoAtualizarOculos = { atualizarOculos() },
+                    qualidadeInicial = qualidadeEscolhida(),
+                    aoTrocarQualidade = { q ->
+                        prefs.edit().putString("qualidade", q).apply()
+                        if (reconhecedor != null && fonteEscolhida() != "celular") trocarFonte()
+                    },
+                    aoFoto = { gravador.foto() },
+                    aoGravar = {
+                        val ligou = gravador.alternarGravacao()
+                        estado.update { it.copy(gravando = ligou) }
+                    },
                     aoParar = {
                         // não depende de gesto: manda parar direto
                         if (cliente.acao("parar")) mostrar("parar enviado", AMARELO)
@@ -216,6 +233,8 @@ class MainActivity : ComponentActivity() {
         reconhecedor?.fechar()
         reconhecedor = null
         registro.fechar()
+        gravador.desligar()
+        estado.update { it.copy(gravando = false) }
     }
 
     private fun iniciar() {
@@ -237,7 +256,8 @@ class MainActivity : ComponentActivity() {
             "celular" -> camera
             else -> {
                 if (!prepararSdkOculos()) return
-                CameraOculos(this, lifecycleScope, falsos = f == "falsos", ::pedirPermissaoOculos) { e ->
+                val qualidade = QUALIDADES.getValue(qualidadeEscolhida())
+                CameraOculos(this, lifecycleScope, falsos = f == "falsos", ::pedirPermissaoOculos, qualidade) { e ->
                     Log.i(TAG, e)
                     estado.update { it.copy(oculos = e) }
                 }
@@ -316,6 +336,7 @@ class MainActivity : ComponentActivity() {
     private fun aoChegarFrame(bitmap: android.graphics.Bitmap, tMs: Long) {
         // no celular, o PreviewView já mostra a câmera; dos óculos, a tela mostra o próprio quadro
         if (fonte !== camera) estado.update { it.copy(quadro = bitmap) }
+        gravador.talvezSalvar(bitmap, tMs)
         reconhecedor?.reconhecer(bitmap, tMs)
     }
 
@@ -371,6 +392,7 @@ class MainActivity : ComponentActivity() {
     private fun endereco() = prefs.getString("endereco", "ws://localhost:8765")!!
     private fun robo() = prefs.getString("robo", "go2")!!
     private fun fonteEscolhida() = prefs.getString("fonte", "celular")!!.takeIf { it in FONTES } ?: "celular"
+    private fun qualidadeEscolhida() = prefs.getString("qualidade", "baixa")!!.takeIf { it in QUALIDADES } ?: "baixa"
 
     companion object {
         const val HEARTBEAT_MS = 100L
@@ -390,11 +412,16 @@ private fun Tela(
     aoTrocarFonte: (String) -> Unit,
     aoRegistrar: () -> Unit,
     aoAtualizarOculos: () -> Unit,
+    qualidadeInicial: String,
+    aoTrocarQualidade: (String) -> Unit,
+    aoFoto: () -> Unit,
+    aoGravar: () -> Unit,
     aoParar: () -> Unit,
 ) {
     var endereco by remember { mutableStateOf(enderecoInicial) }
     var robo by remember { mutableStateOf(roboInicial) }
     var fonte by remember { mutableStateOf(fonteInicial) }
+    var qualidade by remember { mutableStateOf(qualidadeInicial) }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (fonte == "celular") {
@@ -423,7 +450,8 @@ private fun Tela(
             )
             Spacer(Modifier.height(6.dp))
             Text("última: ${e.ultima}", color = e.corUltima, fontSize = 16.sp)
-            Text("ponte: ${e.ponte}   ${e.fps} fps", color = Color.White, fontSize = 14.sp)
+            val resolucao = if (e.larguraImagem > 0) "   ${e.larguraImagem}x${e.alturaImagem}" else ""
+            Text("ponte: ${e.ponte}   ${e.fps} fps$resolucao", color = Color.White, fontSize = 14.sp)
             if (e.oculos.isNotEmpty()) Text(e.oculos, color = AMARELO, fontSize = 14.sp)
         }
 
@@ -459,6 +487,19 @@ private fun Tela(
                     OutlinedButton(onClick = aoRegistrar, modifier = Modifier.weight(1f)) { Text("Registrar") }
                     OutlinedButton(onClick = aoAtualizarOculos, modifier = Modifier.weight(1f)) { Text("Atualizar óculos") }
                 }
+            }
+            // apontar (docs/apontar.md): resolução dos óculos e quadros salvos para o PC
+            if (fonte != "celular") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (q in QUALIDADES.keys) {
+                        FilterChip(selected = qualidade == q, onClick = { qualidade = q; aoTrocarQualidade(q) }, label = { Text(q) })
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = aoFoto) { Text("Foto") }
+                OutlinedButton(onClick = aoGravar) { Text(if (e.gravando) "Parar gravação" else "Gravar") }
+                Text("salvos: ${e.quadrosSalvos}", color = if (e.gravando) VERMELHO else Color.White, fontSize = 14.sp)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (r in MAPAS.keys) {

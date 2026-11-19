@@ -36,12 +36,16 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * [pedirPermissao] abre o pedido de permissão no app Meta AI (precisa da Activity).
  * [aoMudarEstado] recebe uma frase curta para mostrar na tela.
+ * [qualidade]: LOW = 360x640 (testado em 05/11/2026), que basta para a mão e alivia o
+ * Bluetooth. MEDIUM e HIGH servem para o apontar (tag mais longe); resolução e fps
+ * delas ainda não foram medidos (docs/apontar.md, E1).
  */
 class CameraOculos(
     private val context: Context,
     private val escopo: CoroutineScope,
     private val falsos: Boolean,
     private val pedirPermissao: suspend (Permission) -> PermissionStatus,
+    private val qualidade: VideoQuality = VideoQuality.LOW,
     private val aoMudarEstado: (String) -> Unit,
 ) : FonteDeFrames {
     private var sessao: DeviceSession? = null
@@ -93,9 +97,9 @@ class CameraOculos(
     }
 
     private fun abrirCamera(s: DeviceSession, aoChegarFrame: (Bitmap, Long) -> Unit) {
-        // LOW = 360x640: basta para a mão e alivia o Bluetooth. 15 fps é o que o Android
-        // entrega pelo Bluetooth (docs/pesquisa.md). compressVideo = false: quadros em I420.
-        val config = StreamConfiguration(videoQuality = VideoQuality.LOW, frameRate = 15, compressVideo = false)
+        // 15 fps é o que o Android entrega pelo Bluetooth (docs/pesquisa.md).
+        // compressVideo = false: quadros em I420.
+        val config = StreamConfiguration(videoQuality = qualidade, frameRate = 15, compressVideo = false)
         s.addCamera(config)
             .onSuccess { c ->
                 camera = c

@@ -37,7 +37,9 @@ Protocolo entre celular e ponte (definido em [`ponte.py`](../mvp-gesto/ponte.py)
 {"tipo": "acao", "acao": "cumprimentar", "id": "abc123"}
 {"tipo": "acao", "acao": "parar"}
 {"tipo": "heartbeat"}
+{"tipo": "ir_para", "x": 1.2, "y": -0.3, "id": "def456"}   # apontar: ponto do chão, em m, no referencial do robô
 resposta: {"tipo": "ack", "id": "abc123", "ok": true, "acao": "cumprimentar"}
+fim do ir_para: {"tipo": "ir_para_fim", "id": "def456", "ok": true, "motivo": "chegou", "restante": 0.09}
 ```
 
 ## Dois caminhos até o robô
@@ -105,6 +107,8 @@ O DDS continua só no cabo (`eth0`, como `ponte.py` já faz). Pelo Wi-Fi passa s
 Uma AprilTag (marcador impresso que a câmera localiza em 3D) vai nas costas do Go2. A câmera vê a tag e o dedo no mesmo quadro. Uma reta sai da câmera, passa pela ponta do dedo e cruza o chão; o ponto de encontro, no referencial da tag, é o alvo. A ponte recebe `{"tipo":"ir_para","x":..,"y":..}` e leva o robô até lá em malha fechada pela odometria.
 
 O marcador AR flutuante do vídeo de referência não se reproduz: o Ray-Ban Meta Gen 2 não tem tela nem rastreamento de mão. **O retorno visual fica na tela do celular**, que já mostra o vídeo dos óculos com os pontos da mão por cima. No modo apontar, a tela desenha também a tag, a reta do dedo e o alvo no chão, e o robô só sai depois de um gesto de confirmação. Para quem está de óculos e não quer olhar o celular, o retorno vai por som no alto-falante dos óculos (por exemplo, "alvo a 2 metros, confirme"). Nesse modo, a imagem aparece inteira, sem o corte que enche a tela hoje, para o alvo não ficar fora da área visível.
+
+O plano de trabalho (código, o que imprimir, experimentos sem o robô e as sessões com ele) está em [apontar.md](apontar.md).
 
 ## Segurança
 

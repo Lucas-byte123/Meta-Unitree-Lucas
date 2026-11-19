@@ -40,7 +40,39 @@ O EDU é um Go2 com um Jetson a mais. Então o que funcionar no comum pelo camin
 | 02/11/2026 | Backend `go2-webrtc` conferido com a biblioteca real; `teclado.py` com heartbeat e comandos para os testes de parada |
 | **05/11/2026** | **1ª sessão: gestos vistos pelos óculos comandaram o Go2 comum** (sentar, levantar, cumprimentar, parar) |
 | 12/11/2026 | Correção da ponte: truques em segundo plano, para o vigia não parar o robô no meio deles |
-| Até 19/11/2026 | Protótipo de voz do Lucas: um LLM no PC transforma fala em linguagem natural em comandos para o Go2 e responde por voz (TTS). Código ainda não está no repositório |
+| 12–13/11/2026 | Agente de voz do Lucas (o Caramelo) comandou o Go2 pelo microfone do PC: fala -> Whisper -> Claude Haiku -> ações da lista fechada -> ponte, com resposta falada (Piper). Código na branch `agente-meta`, ainda fora da `main` |
+
+## Duas linhas de trabalho
+
+Decidido em 19/11/2026. O objetivo final é uma coisa só: **conversar com o robô e apontar para onde ele deve ir**, tudo pelos óculos. Por enquanto, as duas partes andam separadas:
+
+| Linha | O que é | Prioridade | Detalhes |
+|---|---|---|---|
+| Voz pelos óculos | O Caramelo ouvindo pelo microfone dos óculos e respondendo no alto-falante deles, em modo de conversa | Primeiro | [Abaixo](#voz-pelos-óculos) |
+| Apontar com AprilTag | Apontar para um ponto no chão e o Go2 ir até lá | Em paralelo, como pesquisa: quase tudo dá para fazer sem o robô | [apontar.md](apontar.md) |
+
+Os 4 gestos de hoje bastam. **Gestos configuráveis ficam de fora.**
+
+### Voz pelos óculos
+
+Hoje o agente ouve pelo microfone do PC e fala pela caixa de som do PC. A proposta: **o celular vira o microfone e o alto-falante dos óculos, e o agente continua no PC.**
+- O PC já é obrigatório por causa da ponte (o Go2 comum só tem o caminho A).
+- No PC já estão o Whisper, o Claude e o Piper, testados no robô.
+- O código novo é só o caminho do áudio entre o celular e o agente.
+
+- [ ] `agente-meta` na `main`, com **uma ponte só**. O robô aceita um cliente WebRTC por vez (`RobotBusyError`), então o app de gestos e o agente não podem ter cada um a sua ponte. Para isso, levar o `--com-movimento` do agente para a ponte do `mvp-gesto` (decisão de quem cuida do robô).
+- [ ] **Teste sem código:** óculos pareados no PC como fone Bluetooth, e o `caramelo-voz` com microfone e saída nos óculos. Mostra se o Whisper entende bem o microfone dos óculos.
+- [ ] **Agente:** uma conexão WebSocket para o celular. Recebe o áudio da frase (16 kHz) e devolve o texto entendido, a fala do Caramelo (texto e áudio) e as ações executadas. Testes com um cliente falso.
+- [ ] **App, "modo conversa":** segurar para falar; microfone dos óculos por Bluetooth (HFP, 16 kHz); resposta tocada nos óculos; conversa na tela; botão PARAR.
+- [ ] **Medir o tempo** do fim da frase até o robô agir e até o Caramelo começar a falar. Pelos tempos que o Lucas mediu (Whisper 0,1 a 0,2 s na GPU, Claude 0,9 a 2,1 s), uns 3 s parece possível. Estimativa, não medida.
+- [ ] Depois: falar sem apertar botão, com "Caramelo" para acordar.
+
+Segurança:
+- No Android, microfone e câmera dos óculos juntos derrubam o vídeo ([pesquisa](pesquisa.md#android-câmera-e-microfone-juntos-derrubam-o-vídeo)). O app tem dois modos, gestos ou conversa, um de cada vez.
+- No modo conversa não há ✋. Para parar: a palavra "para", o botão PARAR e o controle físico. O movimento continua desligado nesse modo.
+- Hoje a ponte só para o robô se o agente cair. Se o celular cair, o agente precisa mandar `parar` e cancelar o que estava na fila.
+
+A pesquisar: o SDK dos óculos tem "Inputs" e "Speech" como experimentais ([pesquisa](pesquisa.md#versão-do-sdk)), e o toque nos óculos talvez sirva de botão de falar (consultar pelo MCP da Meta). E conferir se os óculos funcionam como fone Bluetooth no Android com o app aberto.
 
 ## Base comum
 
@@ -64,29 +96,12 @@ Com os óculos, em primeira pessoa:
 
 | Função | O que é | Esforço | Robô? |
 |---|---|---|---|
-| **Gestos configuráveis** | Qualquer gesto, gravado no app, vira uma ação. As ações continuam numa lista fechada na ponte; o que fica livre é qual gesto dispara qual ação. Desenho a fazer | G | Não |
-| Gestos para andar | `frente`, `girar`... por gesto. Depende dos gestos configuráveis e dos testes de queda da trilha 1 | M | Sim, para validar |
+| Voz pelos óculos | Ver [acima](#voz-pelos-óculos) | M a G | Sim, para validar |
+| Apontar com AprilTag | Ver [apontar.md](apontar.md): código, o que imprimir e testar sem o robô, e as sessões com o robô | G | Sim, no fim |
+| Gestos para andar | `frente`, `girar`... por gesto. Depende dos testes de queda da trilha 1 | M | Sim, para validar |
 | Sem cabo | Celular falando com a ponte pelo Wi-Fi (`ws://<ip-do-PC>:8765`), com o Python liberado no firewall | P | Não |
 | Latência | Filmar em câmera lenta a mão e o robô no mesmo quadro, em 10 repetições | P | Sim |
-| Voz | Já há um protótipo com LLM no PC ([arquitetura](arquitetura.md#voz)). Próximos passos: subir o código; fazer o LLM escolher só entre as ações da lista fechada e mandar pela ponte; decidir onde fica o microfone (PC, celular ou óculos) | M | Sim, para validar |
-| Som de confirmação | Um som ou uma frase (o TTS do protótipo de voz) no alto-falante dos óculos quando chegar o `ack` | P | Não |
-| Apontar | Ver abaixo | G | Sim, no fim |
-
-### Apontar e o robô ir até lá
-
-É a meta final do projeto ([arquitetura](arquitetura.md#apontar-e-o-go2-ir-até-lá)). Uma AprilTag vai nas costas do Go2; a câmera vê a tag e o dedo no mesmo quadro, e a conta diz onde fica o ponto apontado em relação ao robô. A conta roda no celular, e a ponte recebe só `{"tipo":"ir_para","x":..,"y":..}`.
-
-Construir: calibração da câmera (tabuleiro de xadrez), detecção da tag e da pose dela (`pupil-apriltags`), ponta do dedo (MediaPipe Hand Landmarker), reta da câmera passando pelo dedo até o chão, `ir_para` na ponte em malha fechada pela odometria e um gesto de confirmação antes de o robô ir.
-
-**Retorno visual na tela do celular:** os óculos não têm tela, então o app mostra o vídeo deles com a tag, a reta do dedo e o alvo desenhados por cima, como já faz com os pontos da mão. Quem confirma vê antes para onde o robô vai. Para quem está de óculos, o mesmo retorno por som ([arquitetura](arquitetura.md#apontar-e-o-go2-ir-até-lá)).
-
-- [ ] Com o robô parado, distância até a tag com erro abaixo de **5 %** entre 1 e 3 m.
-- [ ] **10 alvos** no chão, entre 1 e 3 m: erro médio abaixo de **30 cm**. Não precisa mover o robô: a tag numa caixa faz o papel do Go2. O alvo desenhado na tela ajuda a ver o erro na hora.
-- [ ] A tela mostra o alvo antes de o robô sair, e sem o gesto de confirmação ele não sai.
-- [ ] O Go2 chega a menos de **20 cm** do alvo em 5 tentativas.
-- [ ] `parar` no meio do caminho interrompe o `ir_para`.
-
-Se o erro passar muito de 30 cm: mirar com o centro da imagem em vez do dedo, tag maior ou resolução maior.
+| Som de confirmação | Um som ou uma frase (o Piper do agente) no alto-falante dos óculos quando chegar o `ack` | P | Não |
 
 ## Trilha 1: Go2 comum
 
@@ -115,7 +130,7 @@ São os testes 4 a 9 do [roteiro](operacao.md#roteiro-de-uma-sessão). Antes, fi
 | Gestos para andar no robô | P | Sim |
 | Latência gesto -> robô | P | Sim |
 | Comparar com o código de teleoperação dos amigos, se vier | P | Não |
-| `ir_para` (apontar) no robô | M | Sim |
+| `ir_para` (apontar) no robô: sessões R1 a R3 de [apontar.md](apontar.md#com-o-robô) | M | Sim |
 
 ### Pergunta em aberto: tirar o PC do caminho
 

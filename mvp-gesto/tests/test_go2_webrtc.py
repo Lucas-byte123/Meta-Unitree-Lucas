@@ -1,6 +1,11 @@
 import asyncio
+import contextlib
+import io
 import json
+import math
 import sys
+import threading
+import time
 import types
 import unittest
 from unittest import mock
@@ -15,6 +20,14 @@ SPORT_CMD = {"Damp": 1001, "StopMove": 1003, "Move": 1008, "Sit": 1009, "RiseSit
              "Hello": 1016, "Stretch": 1017}
 TOPICO = "rt/api/sport/request"
 TOPICO_MODO = "rt/api/motion_switcher/request"
+TOPICO_ESTADO = "rt/lf/sportmodestate"
+TOPICO_ESTADO_ALTA = "rt/sportmodestate"
+
+
+def estado(x, y, giro):
+    """Mensagem de sportmodestate, no formato do exemplo da biblioteca."""
+    return {"type": "msg", "topic": TOPICO_ESTADO,
+            "data": {"position": [x, y, 0.32], "imu_state": {"rpy": [0.01, -0.02, giro]}, "mode": 1}}
 OK = {"data": {"header": {"status": {"code": 0}}}}
 
 
@@ -26,12 +39,14 @@ class ConexaoFalsa:
         self.metodo, self.ip, self.chave = metodo, ip, aes_128_key
         self.pedidos = []
         self.sem_resposta = []  # Move: publish_without_callback
+        self.assinaturas = {}   # tópico -> callback
         self.resposta = OK
         self.travar = False
         self.estado = "connected"
         self.pc = None
         self.datachannel = types.SimpleNamespace(pub_sub=types.SimpleNamespace(
-            publish_request_new=self._publicar, publish_without_callback=self._publicar_sem_resposta))
+            publish_request_new=self._publicar, publish_without_callback=self._publicar_sem_resposta,
+            subscribe=self._assinar))
         ConexaoFalsa.ultima = self
 
     async def disconnect(self):
@@ -44,6 +59,10 @@ class ConexaoFalsa:
         asyncio.get_running_loop()  # falha se chamado fora do loop do WebRTC
         self.sem_resposta.append((topico, carga))
 
+    def _assinar(self, topico, callback):
+        asyncio.get_running_loop()  # falha se chamado fora do loop do WebRTC
+        self.assinaturas[topico] = callback
+
     async def _publicar(self, topico, opcoes):
         self.pedidos.append((topico, opcoes))
         if self.travar:
@@ -55,7 +74,8 @@ def biblioteca_falsa():
     m = types.ModuleType("unitree_webrtc_connect")
     m.UnitreeWebRTCConnection = ConexaoFalsa
     m.WebRTCConnectionMethod = types.SimpleNamespace(LocalAP=1, LocalSTA=2, Remote=3)
-    m.RTC_TOPIC = {"SPORT_MOD": TOPICO, "MOTION_SWITCHER": TOPICO_MODO}
+    m.RTC_TOPIC = {"SPORT_MOD": TOPICO, "MOTION_SWITCHER": TOPICO_MODO,
+                   "LF_SPORT_MOD_STATE": TOPICO_ESTADO, "SPORT_MOD_STATE": TOPICO_ESTADO_ALTA}
     m.SPORT_CMD = SPORT_CMD
     return m
 
@@ -169,6 +189,75 @@ class TestPonteComGo2WebRTC(unittest.IsolatedAsyncioTestCase):
         self.conn.pc.connectionState = "failed"
         await asyncio.sleep(0.2)
         self.assertFalse(self.ponte.em_movimento())  # a tarefa não ficou presa nem morreu calada
+
+
+class TestOdometriaWebRTC(unittest.TestCase):
+    def setUp(self):
+        p = mock.patch.dict(sys.modules, {"unitree_webrtc_connect": biblioteca_falsa()})
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_sem_a_opcao_nao_assina_nada(self):
+        robo = RoboGo2WebRTC("192.168.0.50")
+        self.assertEqual(ConexaoFalsa.ultima.assinaturas, {})
+        self.assertIsNone(robo.odometria())
+
+    def test_com_a_opcao_assina_e_le_a_posicao(self):
+        robo = RoboGo2WebRTC("192.168.0.50", odometria=True)
+        conn = ConexaoFalsa.ultima
+        self.assertEqual(list(conn.assinaturas), [TOPICO_ESTADO])
+        self.assertIsNone(robo.odometria())  # nada chegou ainda
+        conn.assinaturas[TOPICO_ESTADO](estado(1.5, -0.2, 0.7))
+        x, y, giro, hora = robo.odometria()
+        self.assertEqual((x, y, giro), (1.5, -0.2, 0.7))
+        self.assertLess(time.monotonic() - hora, 1.0)
+        self.assertEqual((conn.pedidos, conn.sem_resposta), ([], []))  # só leitura
+
+    def test_mensagem_estranha_e_ignorada(self):
+        robo = RoboGo2WebRTC("192.168.0.50", odometria=True)
+        callback = ConexaoFalsa.ultima.assinaturas[TOPICO_ESTADO]
+        for msg in ({}, {"data": {}}, {"data": {"position": [1.0], "imu_state": {"rpy": [0, 0, 0]}}},
+                    {"data": {"position": ["x", 0, 0], "imu_state": {"rpy": [0, 0, 0]}}},
+                    {"data": {"position": [float("nan"), 0, 0], "imu_state": {"rpy": [0, 0, 0]}}}):
+            callback(msg)
+        self.assertIsNone(robo.odometria())
+
+    def test_ler_estado(self):
+        self.assertEqual(ponte.ler_estado(estado(0.1, 0.2, -1.0)), (0.1, 0.2, -1.0))
+        self.assertIsNone(ponte.ler_estado({"data": None}))
+
+
+class TestLerOdometria(unittest.TestCase):
+    """ler_odometria.py: assina os dois tópicos de estado e nunca manda comando."""
+
+    def setUp(self):
+        p = mock.patch.dict(sys.modules, {"unitree_webrtc_connect": biblioteca_falsa()})
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_le_os_dois_topicos_sem_mandar_nada(self):
+        import ler_odometria
+        saida = io.StringIO()
+        argv = ["ler_odometria.py", "--ip", "192.168.0.50", "--segundos", "0.6"]
+
+        def mandar_estado():
+            time.sleep(0.2)
+            conn = ConexaoFalsa.ultima
+            conn.assinaturas[TOPICO_ESTADO](estado(0.0, 0.0, 0.0))
+            conn.assinaturas[TOPICO_ESTADO](estado(2.0, 0.0, math.pi / 2))
+            conn.assinaturas[TOPICO_ESTADO_ALTA](estado(1.0, 1.0, 0.0))
+
+        enviador = threading.Thread(target=mandar_estado)
+        with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(saida):
+            enviador.start()
+            ler_odometria.main()
+        enviador.join()
+        conn = ConexaoFalsa.ultima
+        self.assertEqual(set(conn.assinaturas), {TOPICO_ESTADO, TOPICO_ESTADO_ALTA})
+        self.assertEqual((conn.pedidos, conn.sem_resposta), ([], []))
+        texto = saida.getvalue()
+        self.assertIn("lf: x +2.000 y +0.000 giro  +90.0 graus | andou 2.000 m, girou +90.0 graus", texto)
+        self.assertIn("Nenhum comando de movimento foi enviado", texto)
 
 
 if __name__ == "__main__":

@@ -50,13 +50,14 @@ Atualizado em 19/11/2026. **Este é o único lugar com a situação de cada part
 
 | Parte | Situação |
 |---|---|
-| Ponte (`mvp-gesto/ponte.py`) | Lista fechada de ações, limite de velocidade, movimento que expira em 1 s, parada por heartbeat e por desconexão. 49 testes |
+| Ponte (`mvp-gesto/ponte.py`) | Lista fechada de ações, limite de velocidade, movimento que expira em 1 s, parada por heartbeat e por desconexão. `ir_para` (apontar) só em `mock`. 109 testes no `mvp-gesto` |
 | Caminho A: backend `go2-webrtc` | **Testado no Go2 comum em 05/11/2026** (firmware 1.1.7, modo `mcf`, sem chave AES, ponte num PC Windows): truques e `parar` funcionam. Movimento e testes de queda ainda não |
 | Caminho B: backends `go2` e `g1` (SDK oficial) | Escritos, seguindo os exemplos oficiais; nunca rodaram num robô |
 | Gesto pela webcam (`gesto_webcam.py`) | Testado ao vivo com a ponte em `mock` |
 | App Android, câmera do celular | 4 de 4 gestos no Galaxy S25+ e no S20 FE, com a ponte em `mock` |
 | App Android, câmera dos óculos | **Rodando nos Ray-Ban Meta** desde 05/11/2026: 360x640 a 15 fps, 4 de 4 gestos |
 | Óculos -> Go2 de ponta a ponta | **Feito no Go2 comum em 05/11/2026:** os 4 gestos chegaram ao robô |
+| Apontar com AprilTag | Código do protótipo pronto em 19/11/2026: calibração, detecção da tag, contas do alvo, `ir_para` na ponte, quadros salvos pelo app. **Testado só com imagens sintéticas e em `mock`**; nada com os óculos nem com o robô ([apontar](docs/apontar.md)) |
 | Critério de pronto do reconhecimento | Falta: 9 de 10 por gesto e 5 minutos sem disparo falso |
 | Voz | Protótipo do Lucas: um LLM no PC transforma fala em linguagem natural em comandos para o Go2 e responde por voz. Relato de 19/11/2026; o código ainda não está no repositório |
 | Go2 EDU e G1 | Nenhuma sessão ainda |

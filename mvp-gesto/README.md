@@ -15,7 +15,7 @@ A ponte responde cada ação com um `ack`. O protocolo está no comentário do t
 
 ## Gesto -> ação
 
-Hoje, os gestos são os 7 que o MediaPipe reconhece sem treino, com mapas fixos. Gestos configuráveis estão no [plano](../docs/plano.md#próximas-funções).
+Hoje, os gestos são os 7 que o MediaPipe reconhece sem treino, com mapas fixos, e isso basta por enquanto (decidido em 19/11/2026). Os próximos passos estão no [plano](../docs/plano.md#duas-linhas-de-trabalho).
 
 | Gesto | Go2 | G1 |
 |---|---|---|
@@ -34,6 +34,8 @@ A ponte ainda ignora truques por 3 s depois de cada um; o `parar` nunca espera.
 
 Além dos truques, a ponte aceita movimento: `frente`, `tras`, `girar_esq`, `girar_dir` e `{"tipo":"mover","vx":..,"vy":..,"giro":..}`. Todo movimento para sozinho depois de 1 s se não for renovado, e a velocidade é cortada em 0,3 m/s e 0,6 rad/s. Ainda não há gesto para andar; dá para testar pelo `teclado.py`.
 
+Para o apontar, a ponte aceita também `{"tipo":"ir_para","x":..,"y":..}`: vai até o ponto do chão (em m, x à frente e y à esquerda do robô), corrigindo pela odometria, com os mesmos limites, até 3 m. Precisa de heartbeat; `parar`, heartbeat perdido ou outro movimento interrompem, e a ponte avisa com `ir_para_fim`. No Go2, a odometria só é lida com `--odometria`. Testado só em `mock` ([apontar](../docs/apontar.md)).
+
 ## Arquivos
 
 | Arquivo | Onde roda | O que faz |
@@ -43,7 +45,13 @@ Além dos truques, a ponte aceita movimento: `frente`, `tras`, `girar_esq`, `gir
 | `gesto_webcam.py` | PC | MediaPipe na webcam ou num vídeo -> filtro -> ponte. Faz o papel do app, sem celular |
 | `teclado.py` | PC | Manda ações e velocidades digitadas, com heartbeat. `segurar` e `teste_heartbeat` servem para os testes de parada |
 | `checar_go2.py` | PC | Conecta ao Go2 por WebRTC e lê o modo de movimento, sem mover nada. Primeiro passo de uma sessão |
-| `tests/` | PC | Testes do filtro, da ponte e do teclado, sem robô e sem câmera |
+| `gerar_impressao.py` | PC | Gera as AprilTags e o tabuleiro de calibração em PDF, no tamanho real da folha |
+| `calibrar.py` | PC | Calibra a câmera dos óculos com fotos do tabuleiro ChArUco -> JSON |
+| `tags.py` | PC | Detecta a AprilTag, calcula a pose dela e transforma pixel em reta (OpenCV) |
+| `geometria.py` | PC (e, um dia, o app) | As contas do apontar: pose da tag + reta do dedo -> alvo no chão, no referencial do robô. Só numpy |
+| `apontar_quadros.py` | PC | Tag + ponta do dedo -> alvo, em quadros salvos pelo app, vídeo ou webcam; desenha e grava CSV |
+| `ler_odometria.py` | PC | Conecta ao Go2 por WebRTC e só lê a posição dele, sem mover nada |
+| `tests/` | PC | Testes do filtro, da ponte, do teclado e do apontar, sem robô e sem câmera (o apontar usa imagens sintéticas) |
 | `requirements.txt` | | MediaPipe, OpenCV e websockets |
 | `requirements-webrtc.txt` | | A biblioteca WebRTC, só para o caminho A |
 
@@ -56,7 +64,7 @@ cd mvp-gesto
 python3.11 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m unittest                 # 49 testes, ~13 s
+python -m unittest                 # 109 testes, ~15 s
 ```
 
 O modelo de gestos (`gesture_recognizer.task`) é baixado sozinho na primeira execução do `gesto_webcam.py`.
@@ -90,6 +98,21 @@ python gesto_webcam.py --ponte nenhuma                                         #
 python gesto_webcam.py --video gravado.mp4 --ponte nenhuma --log gravado.csv   # medir num vídeo gravado
 ```
 
+## Apontar com AprilTag, sem o robô
+
+O plano, os experimentos e o que imprimir estão em [docs/apontar.md](../docs/apontar.md). Os comandos:
+
+```
+python gerar_impressao.py                          # impressao/impressao_A4.pdf (basta) e _A3.pdf; imprimir em 100 %
+adb pull /sdcard/Android/data/com.metaunitree.gestos/files/quadros/ quadros/   # fotos e gravações do app
+python calibrar.py quadros/fotos_<...>_360x640/ --quadrado-mm 39.9       # tabuleiro A4; -> camera_360x640.json
+python apontar_quadros.py --camera camera_360x640.json --quadros quadros/gravacao_<...>_360x640/ \
+    --altura 0.33 --tag-cm 15.9 --csv alvos.csv    # --mira centro para mirar com o centro da imagem
+python ponte.py --robo mock                        # e, no teclado: ir 1.0 0.5
+```
+
+`--altura` é a altura da tag medida com trena; `--tag-cm` e `--quadrado-mm` são as medidas do papel impresso, com régua.
+
 ## Com o robô
 
 Sempre com uma segunda pessoa no controle físico. O roteiro completo de uma sessão, os comandos para Windows e os problemas conhecidos estão na [operação](../docs/operacao.md).
@@ -102,6 +125,7 @@ Serve ao Go2 comum e ao EDU, sem SSH nem Jetson. A ponte fala com o Go2 pela [un
 brew install portaudio                       # no Mac; no Linux: sudo apt install portaudio19-dev
 pip install -r requirements-webrtc.txt
 python checar_go2.py --ip <ip-do-go2>                       # conecta e lê o modo, sem mover nada
+python ler_odometria.py --ip <ip-do-go2>                    # só lê a posição (apontar, sessão R1)
 python ponte.py --robo go2-webrtc --ip <ip-do-go2>          # robô e PC no mesmo roteador
 python ponte.py --robo go2-webrtc --modo ap                  # ou: PC no Wi-Fi do próprio robô
 ```

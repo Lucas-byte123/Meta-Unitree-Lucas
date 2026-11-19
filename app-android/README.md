@@ -25,7 +25,7 @@ Pelo Wi-Fi, sem cabo: no campo "ponte" do app, `ws://<ip-do-PC>:8765` (no Mac: `
 Testes (os mesmos casos de `mvp-gesto/tests/test_filtro.py`, mais o conversor de imagem dos óculos):
 
 ```
-./gradlew testDebugUnitTest          # 15 testes
+./gradlew testDebugUnitTest          # 20 testes
 ```
 
 No Windows: o Java 25 que vem com o Android Studio não funciona com o Gradle 8.14.1, então use o JDK 17; no `local.properties`, caminhos com barras normais (`C:/Users/...`); o celular Samsung precisa do driver USB da Samsung ([operação](../docs/operacao.md#problemas-conhecidos)).
@@ -64,6 +64,21 @@ adb pull /sdcard/Android/data/com.metaunitree.gestos/files/ csv/
 
 Os CSVs já medidos e o script que os resume estão em [`dados/`](../dados/README.md).
 
+## Salvar quadros para o apontar
+
+Para os experimentos do [apontar](../docs/apontar.md), o app salva os quadros que recebe em PNG:
+
+| Botão | O que faz | Pasta |
+|---|---|---|
+| Foto | Salva o próximo quadro. Para calibrar: ~20 fotos do tabuleiro | `quadros/fotos_<início do app>_<largura>x<altura>/` |
+| Gravar | Salva ~5 quadros por segundo até tocar em "Parar gravação" | `quadros/gravacao_<início>_<largura>x<altura>/` |
+
+Com a fonte `óculos` ou `falsos`, os botões baixa, média e alta trocam a resolução do vídeo dos óculos (`VideoQuality` `LOW`, `MEDIUM`, `HIGH` do SDK). A resolução real aparece na linha da ponte. Só a baixa (360x640) foi medida até agora. Cada pasta tem um `quadros.csv` com arquivo, hora e tamanho. Para puxar:
+
+```
+adb pull /sdcard/Android/data/com.metaunitree.gestos/files/quadros/ quadros/
+```
+
 ## Arquivos
 
 | Arquivo | O que faz | No Python |
@@ -75,6 +90,7 @@ Os CSVs já medidos e o script que os resume estão em [`dados/`](../dados/READM
 | `FiltroGesto.kt` | Filtro anti-disparo e os mapas gesto -> ação | `filtro.py`, `MAPA` |
 | `ClientePonte.kt` | WebSocket (OkHttp): ações, heartbeat e acks | `websockets` em `gesto_webcam.py` |
 | `RegistroCsv.kt` | CSV com o gesto e a confiança de cada quadro | `--log` |
+| `GravadorQuadros.kt` | Foto e Gravar: quadros em PNG para o apontar | `apontar_quadros.py --quadros` lê |
 | `MainActivity.kt` | Liga tudo e desenha a tela (Compose), com os 21 pontos da mão por cima da imagem (verdes quando o gesto vale), o diagnóstico dos óculos e o botão PARAR | `main()` e `desenhar()` |
 
 As regras do filtro e o protocolo precisam ficar iguais aos do Python ([`AGENTS.md`](../AGENTS.md#o-que-precisa-ficar-igual-em-vários-lugares)).

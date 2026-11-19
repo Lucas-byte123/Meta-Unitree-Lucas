@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 *.task
 .DS_Store
+# apontar: PDFs gerados e quadros puxados do celular (grandes)
+mvp-gesto/impressao/
+mvp-gesto/quadros/
