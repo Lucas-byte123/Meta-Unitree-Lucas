@@ -1,26 +1,21 @@
-# MVP: um gesto, uma ação
+# mvp-gesto: o que roda no PC
 
-O caso mais simples da [arquitetura](../docs/arquitetura.md): o celular reconhece o gesto e o robô executa uma ação pronta.
+A ponte, que fala com o robô, e as ferramentas para testar sem o app. O nome da pasta vem do primeiro objetivo do projeto, "um gesto, uma ação". A situação de cada parte está no [README](../README.md#estado).
 
 ## Fluxo
 
 ```
-Óculos Ray-Ban Meta Gen 2      câmera -> Bluetooth
-        |
-Celular Android: app com Meta DAT, só a câmera ligada
-   frame -> MediaPipe Gesture Recognizer -> "Thumb_Up" estável por ~0,5 s
-        |  WebSocket no Wi-Fi: {"tipo":"acao","acao":"cumprimentar","id":"a1b2"}
-Jetson do robô: ponte.py
-   valida (lista fechada, cooldown 3 s) -> SDK Unitree (DDS)
-        |
-Go2: SportClient.Hello()   ou   G1: LocoClient.WaveHand()
+Óculos Ray-Ban Meta  --Bluetooth-->  Celular Android (app): MediaPipe -> filtro -> ação
+        --WebSocket (Wi-Fi ou cabo)-->  ponte.py: lista fechada, limites, vigia
+        --A: WebRTC pelo Wi-Fi, ponte no PC (Go2 comum e EDU)-->  Go2
+        --B: DDS pelo cabo interno, ponte no Jetson (só EDU e G1)-->  Go2 ou G1
 ```
 
-A ponte responde com um `ack`, e o app pode tocar um som no alto-falante dos óculos para confirmar que o comando chegou.
+A ponte responde cada ação com um `ack`. O protocolo está no comentário do topo de [`ponte.py`](ponte.py).
 
 ## Gesto -> ação
 
-Os gestos são os 7 que o MediaPipe reconhece sem treino.
+Hoje, os gestos são os 7 que o MediaPipe reconhece sem treino, com mapas fixos. Gestos configuráveis estão no [plano](../docs/plano.md#próximas-funções).
 
 | Gesto | Go2 | G1 |
 |---|---|---|
@@ -30,115 +25,104 @@ Os gestos são os 7 que o MediaPipe reconhece sem treino.
 | ILoveYou | | `palmas` -> braço "clap" |
 | Open_Palm | `parar` -> `StopMove()` | `parar` -> `StopMove()` |
 
-Contra disparo acidental ([`filtro.py`](filtro.py)): confiança >= 0,65 (0,55 para "parar", porque um parar à toa só para o robô; medido no celular em 28/10/2026, 0,7 quase nunca disparava 👍 e ✋), gesto estável por 0,5 s (0,2 s para "parar"), só dispara de novo depois de baixar a mão ou trocar de gesto. A ponte ainda ignora truques por 3 s depois de cada um ("parar" nunca espera).
+Contra disparo acidental ([`filtro.py`](filtro.py)):
+- confiança mínima de 0,65, e 0,55 para o `parar`, porque um parar à toa só para o robô. O valor foi medido no celular em 28/10/2026: com 0,7, o 👍 e o ✋ quase nunca disparavam;
+- gesto estável por 0,5 s, e 0,2 s para o `parar`;
+- só dispara de novo depois de baixar a mão ou trocar de gesto.
 
-Além dos truques, a ponte aceita movimento: `frente`, `tras`, `girar_esq`, `girar_dir` e `{"tipo":"mover","vx":..,"vy":..,"giro":..}`. Todo movimento para sozinho depois de 1 s se não for renovado, e a velocidade é cortada em 0,3 m/s e 0,6 rad/s. Por enquanto não há gesto para movimento; dá para testar pelo `teclado.py`.
+A ponte ainda ignora truques por 3 s depois de cada um; o `parar` nunca espera.
+
+Além dos truques, a ponte aceita movimento: `frente`, `tras`, `girar_esq`, `girar_dir` e `{"tipo":"mover","vx":..,"vy":..,"giro":..}`. Todo movimento para sozinho depois de 1 s se não for renovado, e a velocidade é cortada em 0,3 m/s e 0,6 rad/s. Ainda não há gesto para andar; dá para testar pelo `teclado.py`.
 
 ## Arquivos
 
 | Arquivo | Onde roda | O que faz |
 |---|---|---|
-| `ponte.py` | Jetson do robô, ou laptop no caminho A | Servidor WebSocket; valida e chama o SDK (Go2, G1 ou mock) ou, no caminho A, a biblioteca WebRTC (`go2-webrtc`). Limita velocidade, faz movimento expirar e para o robô se o cliente cair ou o heartbeat parar. |
-| `filtro.py` | Laptop (e, traduzido, o app) | Filtro anti-disparo: gesto de cada quadro -> ação. Sem dependências. |
-| `gesto_webcam.py` | Laptop | MediaPipe na webcam ou num vídeo -> filtro -> ponte. Referência para o app Android. |
-| `teclado.py` | Laptop | Manda ações e velocidades digitadas, com heartbeat. `segurar` e `teste_heartbeat` servem para os testes de parada ([roteiro](../docs/plano.md#roteiro-da-1ª-sessão-com-o-robô)). |
-| `checar_go2.py` | Laptop | Conecta ao Go2 por WebRTC e lê o modo de movimento, sem mover nada. Primeiro passo da sessão com o robô. |
-| `tests/` | Laptop | Testes do filtro, da ponte e do teclado, sem robô e sem câmera. |
+| `ponte.py` | PC (caminho A) ou Jetson (caminho B) | Servidor WebSocket. Valida as ações e chama o robô: `mock` (só imprime), `go2-webrtc` (caminho A), `go2` ou `g1` (SDK oficial, caminho B). Limita a velocidade, faz o movimento expirar e para o robô se o cliente cair ou o heartbeat sumir |
+| `filtro.py` | PC (e, em Kotlin, o app) | Filtro anti-disparo: gesto de cada quadro -> ação. Sem dependências |
+| `gesto_webcam.py` | PC | MediaPipe na webcam ou num vídeo -> filtro -> ponte. Faz o papel do app, sem celular |
+| `teclado.py` | PC | Manda ações e velocidades digitadas, com heartbeat. `segurar` e `teste_heartbeat` servem para os testes de parada |
+| `checar_go2.py` | PC | Conecta ao Go2 por WebRTC e lê o modo de movimento, sem mover nada. Primeiro passo de uma sessão |
+| `tests/` | PC | Testes do filtro, da ponte e do teclado, sem robô e sem câmera |
+| `requirements.txt` | | MediaPipe, OpenCV e websockets |
+| `requirements-webrtc.txt` | | A biblioteca WebRTC, só para o caminho A |
 
-Instalação (Python 3.11; o MediaPipe ainda não tem versão para o 3.14):
+## Instalação
+
+Python 3.11 (o MediaPipe ainda não tem versão para o 3.14):
 
 ```
 cd mvp-gesto
 python3.11 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m unittest          # 49 testes, ~13 s
+python -m unittest                 # 49 testes, ~13 s
 ```
 
 O modelo de gestos (`gesture_recognizer.task`) é baixado sozinho na primeira execução do `gesto_webcam.py`.
 
-O `unitree_sdk2_python` só é necessário no Jetson ([instalação](https://github.com/unitreerobotics/unitree_sdk2_python)).
+## Sem robô
 
-## Etapas
+`--robo mock` cobre o protocolo e as regras de parada sem mover nada. Dois terminais, os dois em `mvp-gesto/` com o ambiente ativo:
 
-Cada uma dá para testar sozinha.
+```
+python ponte.py --robo mock        # terminal 1
+python gesto_webcam.py             # terminal 2: abre a webcam
+python teclado.py                  # ou, no lugar da webcam: frente, parar, segurar frente 3...
+```
 
-**1. Robô obedece a um script.** SSH no Jetson, instalar `unitree_sdk2_python`, rodar `example/go2/high_level/go2_sport_client.py <iface>`. Pronto quando o Go2 der a pata a partir do terminal.
+Na primeira vez, o macOS pede acesso à câmera para o Terminal (ou libere em Ajustes do Sistema > Privacidade e Segurança > Câmera). Na janela aparecem o gesto, a confiança, a barra enchendo até disparar e a resposta da ponte. `q` ou `Esc` sai e mostra um resumo.
 
-**2. Ponte + teclado.** No Jetson: `python3 ponte.py --robo go2 --iface <iface>`. No laptop, no mesmo Wi-Fi: `python3 teclado.py ws://<ip-do-jetson>:8765` e digitar `cumprimentar`. Sem robô: `--robo mock`.
+O que se vê no terminal 1:
 
-**2-A. Ponte no laptop pelo Wi-Fi (caminho A).** Sem SSH nem Jetson: a ponte fala com o Go2 por WebRTC, com a [unitree_webrtc_connect](https://github.com/legion1581/unitree_webrtc_connect).
+| Ação | Esperado na ponte |
+|---|---|
+| Gesto do mapa por ~0,5 s | `[mock] executaria: ...` |
+| Fechar o `gesto_webcam.py` ou o teclado | `cliente desconectado -> parar` |
+| `frente` no teclado | `Move(...)` e, 1 s depois, `movimento expirou -> parar` |
+| `mover 2 0 0` no teclado | Velocidade cortada para 0,3 |
+| `teste_heartbeat` no teclado | `heartbeat perdido -> parar` |
+
+Outros modos:
+
+```
+python gesto_webcam.py --ponte nenhuma                                         # só reconhecimento
+python gesto_webcam.py --video gravado.mp4 --ponte nenhuma --log gravado.csv   # medir num vídeo gravado
+```
+
+## Com o robô
+
+Sempre com uma segunda pessoa no controle físico. O roteiro completo de uma sessão, os comandos para Windows e os problemas conhecidos estão na [operação](../docs/operacao.md).
+
+### Caminho A: ponte no PC, WebRTC
+
+Serve ao Go2 comum e ao EDU, sem SSH nem Jetson. A ponte fala com o Go2 pela [unitree_webrtc_connect](https://github.com/legion1581/unitree_webrtc_connect).
 
 ```
 brew install portaudio                       # no Mac; no Linux: sudo apt install portaudio19-dev
 pip install -r requirements-webrtc.txt
-unitree-fetch-aes-key --email <conta Unitree do robô> --password '...' --device-type Go2   # firmware >= 1.1.15
-export UNITREE_AES_128_KEY=<chave>           # nunca em arquivo do repositório
-python ponte.py --robo go2-webrtc --ip <ip-do-go2>          # robô e laptop no mesmo roteador
-python ponte.py --robo go2-webrtc --modo ap                  # ou: laptop no Wi-Fi do próprio robô
+python checar_go2.py --ip <ip-do-go2>                       # conecta e lê o modo, sem mover nada
+python ponte.py --robo go2-webrtc --ip <ip-do-go2>          # robô e PC no mesmo roteador
+python ponte.py --robo go2-webrtc --modo ap                  # ou: PC no Wi-Fi do próprio robô
 ```
 
-O robô precisa estar de pé e no modo normal (pelo controle ou pelo app da Unitree): a ponte não troca o modo. **Não rode os exemplos da biblioteca como vêm:** o `sportmode.py` anda a 0,5 m/s e manda o robô plantar bananeira.
+Firmware 1.1.15 ou mais novo exige a chave AES em `UNITREE_AES_128_KEY` ([como buscar](../docs/operacao.md#antes-da-sessão)). O Go2 comum testado está no 1.1.7 e não precisa.
 
-Escrito e testado com uma imitação da biblioteca (`tests/test_go2_webrtc.py`); **ainda não rodou num robô.**
+O robô precisa estar de pé e no modo `mcf` ou `normal` (o `checar_go2.py` mostra qual): a ponte não troca o modo. O app da Unitree precisa estar fechado, porque o robô aceita um cliente WebRTC por vez. **Não rode os exemplos da biblioteca como vêm:** o `sportmode.py` anda a 0,5 m/s e manda o robô plantar bananeira.
 
-**3. Gesto na webcam -> robô.** Primeiro com a ponte em `mock` no próprio laptop (roteiro abaixo), depois com `--ponte ws://<ip-da-ponte>:8765`.
+### Caminho B: ponte no Jetson, SDK oficial
 
-Aqui já funciona de ponta a ponta, com a webcam no lugar dos óculos. Serve para calibrar gestos e limiares.
+Só no Go2 EDU e no G1, que têm o Jetson. **Ainda não rodou num robô**; as classes `go2` e `g1` da ponte seguem os exemplos oficiais.
 
-**4. Trocar a webcam pelos óculos.**
+1. **O robô obedece a um script.** SSH no Jetson pelo cabo (`ssh unitree@192.168.123.18`), instalar o [`unitree_sdk2_python`](https://github.com/unitreerobotics/unitree_sdk2_python) e rodar `example/go2/high_level/go2_sport_client.py <iface>`. Pronto quando o Go2 der a pata a partir do terminal.
+2. **Ponte + teclado.** No Jetson: `python3 ponte.py --robo go2 --iface <iface>`. No PC, no mesmo Wi-Fi: `python3 teclado.py ws://<ip-do-jetson>:8765`. O Jetson do EDU não tem Wi-Fi: precisa de um adaptador USB ([arquitetura](../docs/arquitetura.md#rede-wi-fi-do-caminho-b)).
 
-1. Cadastro no Wearables Developer Center e Developer Mode nos óculos (app Meta AI).
-2. Rodar o app de exemplo `meta-wearables-dat-android` e ver o vídeo dos óculos no celular. Sem os óculos, usar o MockDeviceKit.
-3. No callback de frame, passar cada frame para o MediaPipe Gesture Recognizer (Android, `LIVE_STREAM`) e reaproveitar a lógica de `gesto_webcam.py`.
-4. Medir a latência gesto -> robô. Se passar de ~1 s, baixar a resolução do stream (360p basta para a mão) e subir o fps.
-
-Depois disso, o G1 é `--robo g1`, no pórtico nos primeiros testes.
-
-## Teste com a webcam, sem robô
-
-`--robo mock` cobre o protocolo e as regras de parada sem mover nada. Dois terminais, os dois em `mvp-gesto/` com `source .venv/bin/activate`:
-
-```
-# terminal 1
-python ponte.py --robo mock
-
-# terminal 2
-python gesto_webcam.py
-```
-
-Na primeira vez o macOS pede acesso à câmera para o Terminal (ou libere em Ajustes do Sistema > Privacidade e Segurança > Câmera). Na janela: o gesto e a confiança, a barra enchendo até disparar, a resposta da ponte. `q` ou `Esc` sai e mostra um resumo.
-
-O que conferir (checkpoints da F2 do [plano](../docs/plano.md#f2-gesto-pela-webcam---go2)):
-
-- [ ] Cada gesto do mapa (`Thumb_Up`, `Victory`, `Pointing_Up`, `Open_Palm`) dispara em pelo menos 9 de 10 tentativas, e o terminal 1 mostra `[mock] executaria: ...`.
-- [ ] Segurar o gesto não repete a ação; baixar a mão e repetir dispara de novo.
-- [ ] Mão aberta dispara `parar` rápido (~0,2 s).
-- [ ] 5 minutos mexendo as mãos normalmente (digitando, falando) sem nenhuma ação disparada. Use `--log teste.csv` para guardar o que foi visto.
-- [ ] Fechar o `gesto_webcam.py` com o terminal 1 aberto: a ponte mostra `cliente desconectado -> parar`.
-- [ ] Com `python teclado.py` no lugar do terminal 2: `frente` anda e para sozinho em 1 s; `mover 2 0 0` volta cortado para 0,3.
-
-Outros modos úteis:
-
-```
-python gesto_webcam.py --ponte nenhuma                       # só reconhecimento
-python gesto_webcam.py --video gravado.mp4 --ponte nenhuma --log gravado.csv   # vídeos dos óculos (semana 2)
-```
-
-## Estado
-
-- Testes do filtro e da ponte passando (`python -m unittest`).
-- Testado de ponta a ponta sem webcam: um vídeo montado com fotos de exemplo do MediaPipe passou pelo `gesto_webcam.py` com o MediaPipe real até a ponte em `mock` (3 truques aceitos, gesto fora do mapa ignorado), e um cliente WebSocket conferiu expiração do movimento, limite de velocidade, ação recusada e parada por heartbeat.
-- Testado com a webcam ao vivo em 12/10/2026, com a ponte em `mock`: o roteiro acima funcionou.
-- **`go2-webrtc` testado no robô em 05/11/2026** (Go2 comum, firmware 1.1.7, modo `mcf`, laptop Windows): `checar_go2.py` conecta; `sentar`, `levantar`, `cumprimentar` e `parar` funcionam pelo `teclado.py` e pelos gestos dos óculos. O robô só confirma um truque quando termina (`Hello` ~4,7 s), por isso o prazo dos truques é 8 s. Movimento (`frente`, girar) e queda da ponte ainda não testados.
-- Corrigido nesse teste: enquanto esperava um truque, a ponte parava de ler o heartbeat, o vigia mandava `StopMove` e o Go2 sentava e levantava em seguida.
-- As classes `go2` e `g1` (SDK oficial, DDS) ainda não rodaram num robô; seguem os exemplos oficiais.
-- No Windows, rode o Python com `PYTHONUTF8=1`: sem isso a biblioteca WebRTC quebra ao imprimir emoji no terminal.
+No G1, a ponte é `--robo g1`, no pórtico nos primeiros testes.
 
 ## Segurança
 
 - Controle físico na mão de outra pessoa durante os testes.
 - Só a lista fechada de ações é aceita.
 - Desconexão do celular ou heartbeat perdido -> `StopMove`.
-- Todo movimento expira em 1 s e a velocidade é limitada na ponte.
+- Todo movimento expira em 1 s, e a velocidade é limitada na ponte.
 - No G1, a ponte nunca chama `Damp` (ele cai).
