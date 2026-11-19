@@ -1,0 +1,12 @@
+# Python 3.11 (o 3.14 não tem MediaPipe; a ponte e o agente rodam no 3.11)
+unitree_webrtc_connect==2.2.0   # ponte --robo go2-webrtc
+websockets>=13
+google-genai                    # cérebro reserva (Gemini)
+anthropic                       # cérebro principal (Claude Haiku)
+faster-whisper                  # voz -> texto, local
+sounddevice                     # microfone
+numpy
+nvidia-cublas-cu12              # Whisper na GPU (Windows)
+nvidia-cudnn-cu12==9.*
+pyyaml
+pytest

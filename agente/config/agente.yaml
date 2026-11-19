@@ -1,0 +1,59 @@
+# Agente Caramelo: texto -> fala + ações da lista fechada -> ponte.py.
+# A chave fica no .env (GEMINI_API_KEY), fora do Git.
+
+# Tentados em ordem; se um falha ou demora, vai para o próximo. Medido no plano grátis em 12/11/2026:
+# - Pro: 429 direto (sem cota grátis; o Google One não vale para a API).
+# - gemini-3.6-flash (o gemini-3.5-flash aponta para ele): só 20 pedidos por dia; muito 503/504.
+# - gemini-3.5-flash-lite: 2 de 3 responderam (2 a 9 s), com as ações certas.
+# - 3.7, 3.8, flash-latest e 3.1-flash-lite: quase sempre 503 (lotados).
+# - claude-haiku-5-5: 3 de 3 responderam (1,1 a 2,5 s), ~US$ 0,0001 por pedido. Principal.
+modelos: [claude-haiku-5-5, gemini-3.5-flash-lite, gemini-3.6-flash]
+timeout_s: 10.0           # por modelo; a API recusa prazo menor que 10 s (400 INVALID_ARGUMENT)
+temperatura: 0.5
+
+persona: config/persona.md
+fatos: config/fatos_ceia.md
+
+# Lista fechada que o LLM pode escolher. A ponte valida de novo e recusa movimento por padrão.
+acoes: [sentar, levantar, cumprimentar, parar]
+max_acoes: 3
+historico_turnos: 8       # pares pedido/resposta lembrados
+
+# Qualquer uma destas palavras para o robô na hora, sem passar pelo LLM.
+# "para" também é preposição ("olha para mim"): na dúvida, parar é o lado seguro.
+palavras_parar: [para, pare, parar, parou, paradinho, stop]
+
+ponte: ws://localhost:8765
+heartbeat_s: 0.1          # a ponte para o robô se o heartbeat sumir por 0,3 s
+prazo_ack_s: 12.0         # o robô só confirma o truque quando termina (dar a pata: ~4,7 s)
+intervalo_truques_s: 3.2  # a ponte recusa truques a menos de 3 s um do outro
+
+log: log/conversas.jsonl  # só texto
+
+# Fala do Caramelo (Piper, local), na caixa de som padrão do Windows. Vale com e sem --voz.
+fala:
+  ligada: true
+  saida: JBL              # parte do nome da caixa de som; vazio = saída padrão do Windows
+  voz_onnx: modelos/piper/pt_BR-faber-medium.onnx
+  pronuncia:              # só no áudio (expressão regular -> como se fala)
+    '\bCEIA\b': 'Ceia'
+    '\bUFG\b': 'U F G'
+    '\bIA\b': 'I A'
+    '\bAKCIT\b': 'Akcit'
+    '\b[Ee]mbrapii\b|\bEMBRAPII\b': 'Embrapi'
+    '\bUnitree\b': 'Iunitri'
+    '\bGo2\b': 'Gou dois'
+    '\bG1\b': 'G um'
+    '\bINF\b': 'I N F'
+    '\bNVIDIA\b': 'Envídia'
+
+# Voz (python agente.py --voz): Enter vazio começa a gravar, outro Enter para e transcreve.
+voz:
+  modelo: small           # faster-whisper; small acertou as frases de teste
+  dispositivo: cuda       # cuda (RTX 5060 Ti) ou cpu
+  microfone: null         # índice do sounddevice; null = padrão do Windows
+  minimo_s: 0.4           # gravação mais curta é descartada (Enter sem querer)
+  maximo_s: 15.0          # depois disso só o começo é guardado
+  vocabulario: >-
+    Conversa com o Caramelo, robô cachorro do CEIA, da UFG. Caramelo, senta, levanta, dá a pata,
+    para, CEIA, AKCIT, Akácio, Serjão.
