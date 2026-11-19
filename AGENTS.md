@@ -4,7 +4,7 @@ Instruções para assistentes de código (Claude Code, Codex, Cursor...) neste r
 
 ## O projeto
 
-Controlar os robôs Unitree **Go2 EDU** (primeiro) e **G1 EDU** (depois) com gestos de mão vistos pela câmera dos óculos **Ray-Ban Meta Gen 2**. Meta futura: apontar para um ponto no chão e o Go2 ir até lá.
+Controlar os robôs Unitree **Go2 EDU** (primeiro) e **G1 EDU** (depois) com gestos de mão vistos pela câmera dos óculos **Ray-Ban Meta Gen 2**. Meta futura: apontar para um ponto no chão e o Go2 ir até lá. Em paralelo, um agente de voz (`agente/`) que deve passar a ouvir pelo microfone dos óculos e responder no alto-falante deles ([`docs/agente.md`](docs/agente.md)).
 
 ```
 óculos --Bluetooth (Meta DAT SDK)--> celular Android (MediaPipe + filtro)
@@ -23,6 +23,7 @@ Antes de mudar algo grande, leia: [`docs/plano.md`](docs/plano.md) (semanas e ch
 | `mvp-gesto/teclado.py` | Cliente de teste: manda ações digitadas, com heartbeat. `segurar` e `teste_heartbeat` servem para os testes de parada. |
 | `mvp-gesto/checar_go2.py` | 1º passo da sessão com o robô: conecta por WebRTC e lê o modo, sem mover nada. |
 | `mvp-gesto/tests/` | `unittest` do filtro, da ponte e do teclado, sem robô e sem câmera. |
+| `agente/` | Agente Caramelo: voz (faster-whisper) ou texto -> Claude Haiku -> ações da lista fechada -> ponte própria (cópia da do `mvp-gesto` com movimento bloqueado sem `--com-movimento`) -> robô. Fala com Piper. Ambiente virtual próprio; testes com `pytest` (80, ~16 s). Chave da API só em `agente/.env`. |
 | `app-android/` | App Android: câmera do celular ou dos óculos (SDK Meta DAT) -> MediaPipe -> filtro -> ponte. Como rodar em [`app-android/README.md`](app-android/README.md); especificação em [`docs/guia-app-android.md`](docs/guia-app-android.md). |
 
 ## App Android (`app-android/`)
@@ -45,6 +46,8 @@ python gesto_webcam.py              # terminal 2 (webcam)
 python gesto_webcam.py --video x.mp4 --ponte nenhuma --log x.csv   # medir em vídeo gravado
 python teclado.py                   # no lugar da webcam: frente, parar, mover 0.2 0 0, segurar frente 3, teste_heartbeat
 ```
+
+O agente roda de dentro de `agente/`, com o seu próprio `.venv`; instalação e comandos no [`agente/README.md`](agente/README.md). Mesmas regras de segurança abaixo: a ponte dele também só roda em `mock` por assistentes.
 
 O modelo `gesture_recognizer.task` é baixado sozinho na primeira execução (fica fora do git). Se o `pip` falhar com `SSLEOFError` no `files.pythonhosted.org`, é a rede ou o sandbox, não o `requirements.txt`: tente de novo fora do sandbox.
 
@@ -78,6 +81,7 @@ Ao mudar um destes, atualize os outros no mesmo commit:
 | Mapa gesto -> ação | `MAPA` em `gesto_webcam.py`, `mvp-gesto/README.md`, `docs/guia-app-android.md`, app Android |
 | Regras do filtro (confiança 0,65 / 0,55 no parar; 500 ms / 200 ms no parar) | `filtro.py` e sua versão em Kotlin, com os mesmos casos de teste |
 | Estado do projeto | tabela "Estado" do `README.md` e do `mvp-gesto/README.md` |
+| Mudanças na ponte (limites, protocolo) | `mvp-gesto/ponte.py` e `agente/ponte.py`, enquanto forem duas |
 
 ## Convenções
 

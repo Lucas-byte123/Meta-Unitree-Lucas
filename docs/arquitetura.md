@@ -212,3 +212,5 @@ sequenceDiagram
 ## Depois: voz
 
 Serve para validar o ciclo comando -> robô responde, tudo via óculos e celular. No Android o microfone dos óculos derruba o vídeo, então os caminhos a testar são: áudio dentro do stream da câmera (beta no SDK, sem HFP), microfone do próprio celular, ou alternar entre modo voz e modo gesto. O reconhecimento de fala seria local no celular, mandando os mesmos comandos JSON para a ponte.
+
+**Atualização em 19/11/2026:** a voz começou pelo PC, com o [agente Caramelo](agente.md) (Whisper + Claude Haiku, testado no Go2). Os caminhos para ligar os óculos nele estão em [agente.md](agente.md#próximo-passo-os-óculos-no-agente).

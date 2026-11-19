@@ -66,7 +66,8 @@ Ainda não feitos. Pelo `teclado.py`, com espaço livre e alguém no controle f�
 ## 5. Próximas funções
 
 - [ ] **Gestos para andar**: hoje andar só pelo teclado.
-- [ ] **Voz**: não existe ainda. Começar pelo microfone do celular (reconhecimento de fala do Android, offline, palavras fixas: "senta", "levanta", "pata", "para"), passando pela mesma lista fechada da ponte. Microfone dos óculos junto com a câmera derruba o vídeo no Android ([issue #159](https://github.com/facebook/meta-wearables-dat-android/issues/159)). Vale testar se os óculos pareados no PC funcionam como microfone.
+- [x] **Voz no PC**: feito com o [agente Caramelo](docs/agente.md) (faster-whisper + Claude Haiku + Piper), testado no Go2 em 12/11 e 13/11/2026.
+- [ ] **Voz pelos óculos**: microfone dos óculos entrando no agente e a fala do Caramelo saindo no alto-falante deles. Começar testando os óculos pareados direto no PC como fone Bluetooth; depois, o app Android repassando o áudio. Caminhos e limites em [docs/agente.md](docs/agente.md#próximo-passo-os-óculos-no-agente). Microfone dos óculos junto com a câmera derruba o vídeo no Android ([issue #159](https://github.com/facebook/meta-wearables-dat-android/issues/159)).
 - [ ] **Sem cabo**: celular falando com a ponte pelo Wi-Fi (`ws://192.168.1.102:8765`). Precisa liberar o Python do `.venv` no firewall do Windows.
 - [ ] Teste dos 5 minutos sem disparo falso e 9 de 10 por gesto (critério de pronto do `docs/guia-app-android.md`).
 - [ ] G1, depois.

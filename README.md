@@ -18,6 +18,7 @@
 Faço um gesto na frente dos óculos. O celular Android recebe o vídeo da câmera dos óculos, reconhece o gesto com MediaPipe e manda um comando para o robô.
 
 - **Primeiro o Go2**, depois o G1.
+- **Também por voz:** falar com o robô pelo microfone dos óculos e ouvir a resposta no alto-falante deles. O [agente Caramelo](docs/agente.md) já entende a fala e comanda o Go2; falta ligar os óculos nele.
 - **Direto no robô real**, sem simulação. Para desenvolver sem o robô, a ponte tem um modo `mock`.
 
 ## Onde quero chegar
@@ -54,6 +55,8 @@ O caminho A (laptop + WebRTC) serve para começar logo; o B (Jetson + SDK oficia
 | App Android, com a câmera do celular | 4 de 4 gestos no Galaxy S20 FE contra a ponte em mock, 05/11/2026 ([app](app-android/)) |
 | App Android com o SDK dos óculos | **Rodando nos Ray-Ban Meta** em 05/11/2026: vídeo 360x640 a 15 fps, 4 de 4 gestos ([app](app-android/)) |
 | Teste com óculos e robô real | **Feito no Go2 em 05/11/2026**: os 4 gestos dos óculos chegaram ao robô. Faltam os testes de movimento e de queda da ponte ([pendências](PENDENCIAS.md)) |
+| Agente de voz (Claude Haiku) | **Testado no Go2 em 12/11 e 13/11/2026**, com voz e texto no PC (Windows e Ubuntu): `sentar`, `levantar`, `cumprimentar`, `parar` ([agente](agente/)) |
+| Agente com os óculos (microfone e alto-falante) | Não começado ([próximo passo](docs/agente.md#próximo-passo-os-óculos-no-agente)) |
 
 A ordem de trabalho, semana a semana, está no [plano](docs/plano.md#semanas).
 
@@ -64,8 +67,10 @@ A ordem de trabalho, semana a semana, está no [plano](docs/plano.md#semanas).
 | [Plano](docs/plano.md) | Semanas com entregas, tarefas por esforço e valor, o que precisa do robô, fases e checkpoints |
 | [Arquitetura](docs/arquitetura.md) | Como funciona: trechos e protocolos, os dois caminhos até o robô, Wi-Fi, segurança, diagramas |
 | [Pesquisa](docs/pesquisa.md) | SDK dos óculos, comandos e simulação dos robôs, projetos parecidos |
+| [Agente](docs/agente.md) | Agente de voz Caramelo: o que funciona, decisões e como ligar os óculos nele |
 | [Guia do app Android](docs/guia-app-android.md) | Para quem entra no projeto: o que construir no app de gestos, como começar, referências |
 | [MVP gesto](mvp-gesto/) | Ponte, cliente de teclado e gesto pela webcam |
+| [Agente (código)](agente/) | Agente de voz e texto com ponte própria; como instalar no Windows e no Linux |
 
 ## Principais descobertas
 
