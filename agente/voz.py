@@ -22,6 +22,8 @@ VAD = {"threshold": 0.35, "min_speech_duration_ms": 120, "min_silence_duration_m
 
 def preparar_cuda():
     """No Windows o ctranslate2 só acha as DLLs do CUDA (pacotes nvidia-*-cu12) se a pasta estiver no caminho."""
+    if os.name != "nt":
+        return
     for raiz in site.getsitepackages():
         for pasta in glob.glob(os.path.join(raiz, "nvidia", "*", "bin")):
             os.add_dll_directory(pasta)
@@ -63,14 +65,36 @@ class Gravador:
             return b"".join(self._partes)
 
 
+def tem_cuda() -> bool:
+    try:
+        import ctranslate2
+        return ctranslate2.get_cuda_device_count() > 0
+    except Exception:
+        return False
+
+
 class Transcritor:
-    def __init__(self, modelo="small", dispositivo="cuda", vocabulario=""):
+    """dispositivo: "cuda", "cpu" ou "auto" (GPU se houver; se a GPU falhar ao carregar, cai para a CPU)."""
+
+    def __init__(self, modelo="small", dispositivo="auto", vocabulario=""):
+        self._vocabulario = vocabulario
+        if dispositivo == "auto":
+            if tem_cuda():
+                try:
+                    self._carregar(modelo, "cuda")
+                    return
+                except Exception as e:
+                    print(f"GPU não funcionou ({type(e).__name__}: {e}); usando a CPU.")
+            dispositivo = "cpu"
+        self._carregar(modelo, dispositivo)
+
+    def _carregar(self, modelo, dispositivo):
         from faster_whisper import WhisperModel
         if dispositivo == "cuda":
             preparar_cuda()
         tipo = "float16" if dispositivo == "cuda" else "int8"
         self._modelo = WhisperModel(modelo, device=dispositivo, compute_type=tipo)
-        self._vocabulario = vocabulario
+        self.dispositivo = dispositivo
         self._rodar(np.zeros(TAXA_HZ, dtype=np.int16).tobytes(), vad=False)   # aquece (a 1ª passada é lenta)
 
     def __call__(self, pcm: bytes) -> tuple:

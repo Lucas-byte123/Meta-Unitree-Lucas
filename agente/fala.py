@@ -1,5 +1,5 @@
 """Texto -> voz do Caramelo: Piper local (pt_BR faber medium, a mesma voz do teleop-g1-agent) na
-caixa de som padrão do Windows.
+caixa de som padrão do sistema.
 
 Siglas trocadas pela pronúncia só no áudio, como em extras/agent/tts.py do teleop-g1-agent.
 A fala não bloqueia: falar() começa a tocar e volta na hora; parar() corta (para, botão de gravar,
@@ -20,7 +20,7 @@ def pronunciar(texto: str, trocas: dict) -> str:
 
 
 def achar_saida(nome: str | None):
-    """Índice da saída de som cujo nome contém `nome` (ex.: "JBL"); None = saída padrão do Windows.
+    """Índice da saída de som cujo nome contém `nome` (ex.: "JBL"); None = saída padrão do sistema.
 
     Prefere o MME: ele converte a taxa do Piper (22 050 Hz) sozinho; o WASAPI recusaria.
     """
@@ -31,7 +31,7 @@ def achar_saida(nome: str | None):
                   if d["max_output_channels"] > 0 and nome.lower() in d["name"].lower()]
     if not candidatos:
         nomes = sorted({d["name"] for d in sd.query_devices() if d["max_output_channels"] > 0})
-        raise RuntimeError(f"saída de som com '{nome}' não encontrada. O Windows vê: {'; '.join(nomes)}")
+        raise RuntimeError(f"saída de som com '{nome}' não encontrada. O sistema vê: {'; '.join(nomes)}")
     return min(candidatos)[1]
 
 

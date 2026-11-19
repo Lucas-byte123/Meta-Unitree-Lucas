@@ -232,7 +232,7 @@ async def main(caminho_cfg="config/agente.yaml", com_voz=False):
             print(f"Voz do Caramelo saindo em: {fala.nome_saida}")
         except RuntimeError as e:          # caixa não achada: avisa e segue pela saída padrão
             print(f"Aviso: {e}")
-            print("Usando a saída padrão do Windows.")
+            print("Usando a saída de som padrão do sistema.")
             fala = Fala(cfg["fala"]["voz_onnx"], cfg["fala"]["pronuncia"])
             print(f"Voz do Caramelo saindo em: {fala.nome_saida}")
     if com_voz:                            # carrega o Whisper antes de conectar (~12 s na GPU)
@@ -240,6 +240,7 @@ async def main(caminho_cfg="config/agente.yaml", com_voz=False):
         v = cfg["voz"]
         print(f"Carregando o reconhecimento de fala ({v['modelo']}, {v['dispositivo']})...")
         transcritor = Transcritor(v["modelo"], v["dispositivo"], v["vocabulario"])
+        print(f"Reconhecimento de fala na {transcritor.dispositivo.upper()}.")
         gravador = Gravador(v["microfone"], v["maximo_s"])
     try:
         ws = await websockets.connect(cfg["ponte"])

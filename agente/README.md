@@ -24,6 +24,18 @@ mkdir modelos\piper
 foreach ($e in "onnx", "onnx.json") { curl.exe -L -o modelos\piper\pt_BR-faber-medium.$e "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.$e" }
 ```
 
+### No Linux (testado no Ubuntu 22.04, sem GPU, em 13/11/2026)
+
+```bash
+sudo apt install build-essential portaudio19-dev libportaudio2
+uv venv --python 3.11 .venv            # ou python3.11 -m venv .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+echo "ANTHROPIC_API_KEY=<chave>" > .env && chmod 600 .env
+mkdir -p modelos/piper && for e in onnx onnx.json; do curl -L -o modelos/piper/pt_BR-faber-medium.$e "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.$e"; done
+```
+
+Os `.sh` fazem o papel dos `.bat`: `./ponte-mock.sh` ou `./ponte-go2.sh <IP>` num terminal, `./caramelo-texto.sh` ou `./caramelo-voz.sh` em outro. Com `voz.dispositivo: auto` o Whisper usa a GPU se houver e a CPU se não houver; na CPU a transcrição leva cerca de 1 a 2 s em vez de 0,1 a 0,2 s (estimativa, não medido com precisão).
+
 ## Rodar sem robô
 
 ```powershell
@@ -32,7 +44,7 @@ $env:PYTHONUTF8=1
 .venv\Scripts\python agente.py                 # terminal 2: digite "senta", "dá a pata e depois senta", "para"
 ```
 
-Com voz (microfone padrão do Windows; a fala vira texto no PC, com faster-whisper na GPU):
+Com voz (microfone padrão do sistema; a fala vira texto no PC, com faster-whisper na GPU ou na CPU):
 
 ```powershell
 .venv\Scripts\python agente.py --voz         # Enter vazio grava, fale, Enter de novo manda

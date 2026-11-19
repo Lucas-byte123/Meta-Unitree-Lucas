@@ -30,10 +30,10 @@ intervalo_truques_s: 3.2  # a ponte recusa truques a menos de 3 s um do outro
 
 log: log/conversas.jsonl  # só texto
 
-# Fala do Caramelo (Piper, local), na caixa de som padrão do Windows. Vale com e sem --voz.
+# Fala do Caramelo (Piper, local), na caixa de som padrão do sistema. Vale com e sem --voz.
 fala:
   ligada: true
-  saida: JBL              # parte do nome da caixa de som; vazio = saída padrão do Windows
+  saida: ""               # parte do nome da caixa de som; vazio = saída padrão do sistema
   voz_onnx: modelos/piper/pt_BR-faber-medium.onnx
   pronuncia:              # só no áudio (expressão regular -> como se fala)
     '\bCEIA\b': 'Ceia'
@@ -50,8 +50,8 @@ fala:
 # Voz (python agente.py --voz): Enter vazio começa a gravar, outro Enter para e transcreve.
 voz:
   modelo: small           # faster-whisper; small acertou as frases de teste
-  dispositivo: cuda       # cuda (RTX 5060 Ti) ou cpu
-  microfone: null         # índice do sounddevice; null = padrão do Windows
+  dispositivo: auto       # auto (GPU se houver, senão CPU), cuda ou cpu
+  microfone: null         # índice do sounddevice; null = microfone padrão do sistema
   minimo_s: 0.4           # gravação mais curta é descartada (Enter sem querer)
   maximo_s: 15.0          # depois disso só o começo é guardado
   vocabulario: >-
