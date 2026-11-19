@@ -23,7 +23,7 @@ Antes de mudar algo grande, leia: [`docs/plano.md`](docs/plano.md) (semanas e ch
 | `mvp-gesto/teclado.py` | Cliente de teste: manda ações digitadas, com heartbeat. `segurar` e `teste_heartbeat` servem para os testes de parada. |
 | `mvp-gesto/checar_go2.py` | 1º passo da sessão com o robô: conecta por WebRTC e lê o modo, sem mover nada. |
 | `mvp-gesto/tests/` | `unittest` do filtro, da ponte e do teclado, sem robô e sem câmera. |
-| `agente/` | Agente Caramelo: voz (faster-whisper) ou texto -> Claude Haiku -> ações da lista fechada -> ponte própria (cópia da do `mvp-gesto` com movimento bloqueado sem `--com-movimento`) -> robô. Fala com Piper. Ambiente virtual próprio; testes com `pytest` (80, ~16 s). Chave da API só em `agente/.env`. |
+| `agente/` | Agente Caramelo: voz (faster-whisper) ou texto -> Claude Haiku -> ações da lista fechada -> ponte própria (cópia da do `mvp-gesto` com movimento bloqueado sem `--com-movimento`) -> robô. Fala com Piper. Ambiente virtual próprio; testes com `pytest` (81, ~18 s). Chave da API só em `agente/.env`. |
 | `app-android/` | App Android: câmera do celular ou dos óculos (SDK Meta DAT) -> MediaPipe -> filtro -> ponte. Como rodar em [`app-android/README.md`](app-android/README.md); especificação em [`docs/guia-app-android.md`](docs/guia-app-android.md). |
 
 ## App Android (`app-android/`)

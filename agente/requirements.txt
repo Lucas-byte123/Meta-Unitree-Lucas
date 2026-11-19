@@ -4,9 +4,11 @@ websockets>=13
 google-genai                    # cérebro reserva (Gemini)
 anthropic                       # cérebro principal (Claude Haiku)
 faster-whisper                  # voz -> texto, local
-sounddevice                     # microfone
+piper-tts                       # texto -> voz do Caramelo, local
+sounddevice                     # microfone e caixa de som
 numpy
-nvidia-cublas-cu12              # Whisper na GPU (Windows)
-nvidia-cudnn-cu12==9.*
 pyyaml
 pytest
+# Whisper na GPU: no Windows vem por estes pacotes; no Linux a GPU usa o CUDA do sistema
+nvidia-cublas-cu12; sys_platform == "win32"
+nvidia-cudnn-cu12==9.*; sys_platform == "win32"
