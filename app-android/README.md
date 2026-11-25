@@ -76,7 +76,8 @@ Para os experimentos do [apontar](../docs/apontar.md), o app salva os quadros qu
 Com a fonte `óculos` ou `falsos`, os botões baixa, média e alta trocam a resolução do vídeo dos óculos (`VideoQuality` `LOW`, `MEDIUM`, `HIGH` do SDK). A resolução real aparece na linha da ponte. Só a baixa (360x640) foi medida até agora. Cada pasta tem um `quadros.csv` com arquivo, hora e tamanho. Para puxar:
 
 ```
-adb pull /sdcard/Android/data/com.metaunitree.gestos/files/quadros/ quadros/
+cd mvp-gesto
+adb pull /sdcard/Android/data/com.metaunitree.gestos/files/quadros .   # cria ou completa quadros/
 ```
 
 ## Arquivos

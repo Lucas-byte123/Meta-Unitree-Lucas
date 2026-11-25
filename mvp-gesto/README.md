@@ -104,7 +104,7 @@ O plano, os experimentos e o que imprimir estão em [docs/apontar.md](../docs/ap
 
 ```
 python gerar_impressao.py                          # impressao/impressao_A4.pdf (basta) e _A3.pdf; imprimir em 100 %
-adb pull /sdcard/Android/data/com.metaunitree.gestos/files/quadros/ quadros/   # fotos e gravações do app
+adb pull /sdcard/Android/data/com.metaunitree.gestos/files/quadros .   # cria ou completa quadros/
 python calibrar.py quadros/fotos_<...>_360x640/ --quadrado-mm 39.9       # tabuleiro A4; -> camera_360x640.json
 python apontar_quadros.py --camera camera_360x640.json --quadros quadros/gravacao_<...>_360x640/ \
     --altura 0.33 --tag-cm 15.9 --csv alvos.csv    # --mira centro para mirar com o centro da imagem
