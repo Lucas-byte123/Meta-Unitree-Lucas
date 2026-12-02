@@ -20,7 +20,7 @@ adb shell am start -n com.metaunitree.gestos/.MainActivity
 
 Ou abra a pasta `app-android/` no Android Studio e aperte Run. O modelo `gesture_recognizer.task` é baixado sozinho no primeiro build, para `app/src/main/assets/` (fora do git).
 
-Pelo Wi-Fi, sem cabo: no campo "ponte" do app, `ws://<ip-do-PC>:8765` (no Mac: `ipconfig getifaddr en0`) e Conectar. No emulador, `ws://10.0.2.2:8765`.
+Pelo Wi-Fi, sem cabo: no menu **(+)** > **Configurar ponte** do app, `ws://<ip-do-PC>:8765` (no Mac: `ipconfig getifaddr en0`) e **Conectar**. No emulador, `ws://10.0.2.2:8765`.
 
 Testes (os mesmos casos de `mvp-gesto/tests/test_filtro.py`, mais o conversor de imagem dos óculos):
 
@@ -78,6 +78,8 @@ Os CSVs já medidos e o script que os resume estão em [`dados/`](../dados/READM
 | `MainActivity.kt` | Liga tudo (ciclo de vida, permissões, fontes, reconhecedor e ponte) | `main()` |
 | `tela/TelaPrincipal.kt` | Tela Compose (`EstadoTela`, controles, diagnóstico dos óculos e botão PARAR) | `desenhar()` |
 | `tela/componentes/EsqueletoMao.kt` | Desenha os 21 pontos da mão por cima da câmera (verdes quando o gesto vale) | `desenhar()` |
+| `tela/componentes/MenuFab.kt` | FAB expansível ao lado do botão PARAR | — |
+| `tela/componentes/ModalPonte.kt` | Modal com o endereço WebSocket da ponte e o botão Conectar | — |
 
 As regras do filtro e o protocolo precisam ficar iguais aos do Python ([`AGENTS.md`](../AGENTS.md#o-que-precisa-ficar-igual-em-vários-lugares)).
 

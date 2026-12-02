@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,19 +14,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,11 +35,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.metaunitree.gestos.tela.componentes.AcaoFab
+import com.metaunitree.gestos.tela.componentes.AcoesFabExpandidas
+import com.metaunitree.gestos.tela.componentes.BotaoMenuFab
 import com.metaunitree.gestos.tela.componentes.Esqueleto
+import com.metaunitree.gestos.tela.componentes.ModalPonte
 import com.metaunitree.gestos.visao.MAPAS
 import com.metaunitree.gestos.visao.PontoMao
 
@@ -88,6 +90,8 @@ fun Tela(
     var endereco by remember { mutableStateOf(enderecoInicial) }
     var robo by remember { mutableStateOf(roboInicial) }
     var fonte by remember { mutableStateOf(fonteInicial) }
+    var menuAberto by remember { mutableStateOf(false) }
+    var mostrarModalPonte by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (fonte == "celular") {
@@ -120,27 +124,24 @@ fun Tela(
             if (e.oculos.isNotEmpty()) Text(e.oculos, color = AMARELO, fontSize = 14.sp)
         }
 
+        // Toque fora fecha o menu do FAB sem bloquear o botão PARAR abaixo.
+        if (menuAberto) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0x44000000))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { menuAberto = false }
+            )
+        }
+
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xAA000000))
-                .systemBarsPadding().imePadding().padding(12.dp),
+                .systemBarsPadding().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = endereco,
-                    onValueChange = { endereco = it },
-                    label = { Text("ponte") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { aoConectar(endereco.trim()) }) { Text("Conectar") }
-            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (f in FONTES) {
                     FilterChip(selected = fonte == f, onClick = { fonte = f; aoTrocarFonte(f) }, label = { Text(f) })
@@ -164,13 +165,54 @@ fun Tela(
                 Spacer(Modifier.weight(1f))
                 if (fonte == "celular") OutlinedButton(onClick = aoTrocarCamera) { Text("Trocar câmera") }
             }
-            Button(
-                onClick = aoParar,
-                colors = ButtonDefaults.buttonColors(containerColor = VERMELHO, contentColor = Color.White),
-                modifier = Modifier.fillMaxWidth().height(72.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("PARAR", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Button(
+                    onClick = aoParar,
+                    colors = ButtonDefaults.buttonColors(containerColor = VERMELHO, contentColor = Color.White),
+                    modifier = Modifier.weight(1f).height(68.dp),
+                ) {
+                    Text("PARAR", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                }
+                BotaoMenuFab(
+                    expandido = menuAberto,
+                    aoAlternar = { menuAberto = !menuAberto },
+                )
             }
         }
+
+        AcoesFabExpandidas(
+            visivel = menuAberto,
+            acoes = listOf(
+                AcaoFab(
+                    rotulo = "Configurar ponte",
+                    icone = Icons.Default.Settings,
+                    aoClicar = {
+                        menuAberto = false
+                        mostrarModalPonte = true
+                    },
+                ),
+            ),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .systemBarsPadding()
+                .padding(end = 12.dp, bottom = 92.dp),
+        )
+    }
+
+    if (mostrarModalPonte) {
+        ModalPonte(
+            enderecoAtual = endereco,
+            estadoPonte = e.ponte,
+            aoConectar = { url ->
+                endereco = url
+                mostrarModalPonte = false
+                aoConectar(url)
+            },
+            aoFechar = { mostrarModalPonte = false },
+        )
     }
 }
