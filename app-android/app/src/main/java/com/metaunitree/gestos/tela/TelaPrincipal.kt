@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -144,7 +145,7 @@ fun Tela(
         }
 
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xAA000000))
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .systemBarsPadding().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -154,10 +155,22 @@ fun Tela(
                         selected = robo == r,
                         onClick = { robo = r; aoTrocarRobo(r) },
                         label = { Text(r) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = Color(0xAA000000),
+                            labelColor = Color.White,
+                        ),
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                if (fonte == "celular") OutlinedButton(onClick = aoTrocarCamera) { Text("Trocar câmera") }
+                if (fonte == "celular") {
+                    OutlinedButton(
+                        onClick = aoTrocarCamera,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color(0xAA000000),
+                            contentColor = Color.White,
+                        ),
+                    ) { Text("Trocar câmera") }
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
