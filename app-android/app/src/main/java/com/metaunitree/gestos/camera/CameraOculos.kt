@@ -1,6 +1,7 @@
-package com.metaunitree.gestos
+package com.metaunitree.gestos.camera
 
 import android.content.Context
+import com.metaunitree.gestos.visao.TAG
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Log

@@ -1,6 +1,17 @@
 package com.metaunitree.gestos
 
 import android.Manifest
+import com.metaunitree.gestos.camera.CameraCelular
+import com.metaunitree.gestos.camera.CameraOculos
+import com.metaunitree.gestos.camera.FonteDeFrames
+import com.metaunitree.gestos.dados.RegistroCsv
+import com.metaunitree.gestos.rede.ClientePonte
+import com.metaunitree.gestos.visao.FiltroGesto
+import com.metaunitree.gestos.visao.Leitura
+import com.metaunitree.gestos.visao.MAPAS
+import com.metaunitree.gestos.visao.PontoMao
+import com.metaunitree.gestos.visao.ReconhecedorGesto
+import com.metaunitree.gestos.visao.TAG
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock

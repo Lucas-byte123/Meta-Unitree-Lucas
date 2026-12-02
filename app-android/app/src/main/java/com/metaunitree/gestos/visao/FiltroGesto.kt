@@ -1,4 +1,4 @@
-package com.metaunitree.gestos
+package com.metaunitree.gestos.visao
 
 /*
  * Filtro anti-disparo: transforma o gesto reconhecido em cada frame numa ação.

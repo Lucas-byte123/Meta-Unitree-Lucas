@@ -68,13 +68,13 @@ Os CSVs já medidos e o script que os resume estão em [`dados/`](../dados/READM
 
 | Arquivo | O que faz | No Python |
 |---|---|---|
-| `FonteDeFrames.kt` | Interface da fonte de frames e `CameraCelular` (CameraX, 640x480, imagem já girada) | `cv2.VideoCapture` |
-| `CameraOculos.kt` | Câmera dos óculos pelo SDK Meta DAT 1.0.1: registro no Meta AI, permissão, sessão e stream. Também os óculos falsos do MockDeviceKit | — |
-| `ConversorI420.kt` | Quadro dos óculos (YUV I420) -> Bitmap | — |
-| `ReconhecedorGesto.kt` | MediaPipe Gesture Recognizer em `LIVE_STREAM` | `recognize_for_video` |
-| `FiltroGesto.kt` | Filtro anti-disparo e os mapas gesto -> ação | `filtro.py`, `MAPA` |
-| `ClientePonte.kt` | WebSocket (OkHttp): ações, heartbeat e acks | `websockets` em `gesto_webcam.py` |
-| `RegistroCsv.kt` | CSV com o gesto e a confiança de cada quadro | `--log` |
+| `camera/FonteDeFrames.kt` | Interface da fonte de frames e `CameraCelular` (CameraX, 640x480, imagem já girada) | `cv2.VideoCapture` |
+| `camera/CameraOculos.kt` | Câmera dos óculos pelo SDK Meta DAT 1.0.1: registro no Meta AI, permissão, sessão e stream. Também os óculos falsos do MockDeviceKit | — |
+| `camera/ConversorI420.kt` | Quadro dos óculos (YUV I420) -> Bitmap | — |
+| `visao/ReconhecedorGesto.kt` | MediaPipe Gesture Recognizer em `LIVE_STREAM` | `recognize_for_video` |
+| `visao/FiltroGesto.kt` | Filtro anti-disparo e os mapas gesto -> ação | `filtro.py`, `MAPA` |
+| `rede/ClientePonte.kt` | WebSocket (OkHttp): ações, heartbeat e acks | `websockets` em `gesto_webcam.py` |
+| `dados/RegistroCsv.kt` | CSV com o gesto e a confiança de cada quadro | `--log` |
 | `MainActivity.kt` | Liga tudo e desenha a tela (Compose), com os 21 pontos da mão por cima da imagem (verdes quando o gesto vale), o diagnóstico dos óculos e o botão PARAR | `main()` e `desenhar()` |
 
 As regras do filtro e o protocolo precisam ficar iguais aos do Python ([`AGENTS.md`](../AGENTS.md#o-que-precisa-ficar-igual-em-vários-lugares)).
