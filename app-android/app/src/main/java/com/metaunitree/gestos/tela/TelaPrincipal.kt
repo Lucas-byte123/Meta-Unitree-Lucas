@@ -43,7 +43,9 @@ import com.metaunitree.gestos.tela.componentes.AcoesFabExpandidas
 import com.metaunitree.gestos.tela.componentes.BotaoMenuFab
 import com.metaunitree.gestos.tela.componentes.Esqueleto
 import com.metaunitree.gestos.tela.componentes.ICONE_CAMERA
+import com.metaunitree.gestos.tela.componentes.ICONE_OCULOS
 import com.metaunitree.gestos.tela.componentes.ModalCamera
+import com.metaunitree.gestos.tela.componentes.ModalOculos
 import com.metaunitree.gestos.tela.componentes.ModalPonte
 import com.metaunitree.gestos.visao.MAPAS
 import com.metaunitree.gestos.visao.PontoMao
@@ -95,6 +97,7 @@ fun Tela(
     var menuAberto by remember { mutableStateOf(false) }
     var mostrarModalPonte by remember { mutableStateOf(false) }
     var mostrarModalCamera by remember { mutableStateOf(false) }
+    var mostrarModalOculos by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (fonte == "celular") {
@@ -145,12 +148,6 @@ fun Tela(
                 .systemBarsPadding().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (fonte == "óculos") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = aoRegistrar, modifier = Modifier.weight(1f)) { Text("Registrar") }
-                    OutlinedButton(onClick = aoAtualizarOculos, modifier = Modifier.weight(1f)) { Text("Atualizar óculos") }
-                }
-            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (r in MAPAS.keys) {
                     FilterChip(
@@ -185,6 +182,14 @@ fun Tela(
             visivel = menuAberto,
             acoes = listOf(
                 AcaoFab(
+                    rotulo = "Configurar óculos",
+                    icone = ICONE_OCULOS,
+                    aoClicar = {
+                        menuAberto = false
+                        mostrarModalOculos = true
+                    },
+                ),
+                AcaoFab(
                     rotulo = "Configurar câmera",
                     icone = ICONE_CAMERA,
                     aoClicar = {
@@ -205,6 +210,15 @@ fun Tela(
                 .align(Alignment.BottomEnd)
                 .systemBarsPadding()
                 .padding(end = 12.dp, bottom = 92.dp),
+        )
+    }
+
+    if (mostrarModalOculos) {
+        ModalOculos(
+            estadoOculos = e.oculos,
+            aoRegistrar = aoRegistrar,
+            aoAtualizarOculos = aoAtualizarOculos,
+            aoFechar = { mostrarModalOculos = false },
         )
     }
 

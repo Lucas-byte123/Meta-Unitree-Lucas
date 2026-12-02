@@ -43,9 +43,9 @@ No menu **(+)** > **Configurar câmera**, escolha a fonte:
 Para os óculos de verdade, uma vez só:
 1. No app Meta AI: **Configurações > Informações do app**, tocar 5 vezes no **número da versão** e ligar o **Developer Mode** ([Meta](https://wearables.developer.meta.com/docs/develop/dat/getting-started-toolkit/)). Com ele, o app roda sem os IDs do Wearables Developer Center (valores vazios em `app/build.gradle.kts`, como no app de exemplo da Meta).
 2. Óculos pareados e conectados no Meta AI.
-3. No nosso app, fonte `óculos` e **Registrar**: abre o Meta AI para aprovar. Depois, o Meta AI pede a permissão de câmera dos óculos.
+3. No nosso app, no menu **(+)** > **Configurar óculos**, toque em **Registrar no Meta AI**: abre o Meta AI para aprovar. Depois, em **Configurar câmera**, escolha `óculos` (o Meta AI pede a permissão de câmera na primeira vez).
 
-Só um app de terceiros fica registrado por vez no Developer Mode: registrar o nosso desregistra o app de exemplo da Meta, e vice-versa. O botão **Atualizar óculos** abre no Meta AI a atualização do componente do SDK que roda nos óculos. Se a câmera dos óculos parar com `..._UPDATE_REQUIRED`, veja os [problemas conhecidos](../docs/operacao.md#problemas-conhecidos).
+Só um app de terceiros fica registrado por vez no Developer Mode: registrar o nosso desregistra o app de exemplo da Meta, e vice-versa. No mesmo modal, **Atualizar óculos** abre no Meta AI a atualização do componente do SDK que roda nos óculos. Se a câmera dos óculos parar com `..._UPDATE_REQUIRED`, veja os [problemas conhecidos](../docs/operacao.md#problemas-conhecidos).
 
 O app anota no log (tag `gestos`) o que o SDK sabe dos óculos: registro, Developer Mode, firmware, compatibilidade, conexão e bateria:
 
@@ -80,6 +80,7 @@ Os CSVs já medidos e o script que os resume estão em [`dados/`](../dados/READM
 | `tela/componentes/EsqueletoMao.kt` | Desenha os 21 pontos da mão por cima da câmera (verdes quando o gesto vale) | `desenhar()` |
 | `tela/componentes/MenuFab.kt` | FAB expansível ao lado do botão PARAR | — |
 | `tela/componentes/ModalCamera.kt` | Modal para escolher a fonte de vídeo (`celular`, `óculos`, `falsos`) | — |
+| `tela/componentes/ModalOculos.kt` | Modal com ações de registro e atualização dos óculos no Meta AI | — |
 | `tela/componentes/ModalPonte.kt` | Modal com o endereço WebSocket da ponte e o botão Conectar | — |
 
 As regras do filtro e o protocolo precisam ficar iguais aos do Python ([`AGENTS.md`](../AGENTS.md#o-que-precisa-ficar-igual-em-vários-lugares)).
