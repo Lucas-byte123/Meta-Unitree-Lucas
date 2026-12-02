@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
     private var esperaPermissao: CancellableContinuation<PermissionStatus>? = null
     private val travaPermissao = Mutex()
     private val pedirPermissaoOculos = registerForActivityResult(Wearables.RequestPermissionContract()) { r ->
+        r.onFailure { e, _ -> Log.w(TAG, "permissão dos óculos falhou: $e (${e.description})") }
         esperaPermissao?.resume(r.getOrDefault(PermissionStatus.Denied))
         esperaPermissao = null
     }
