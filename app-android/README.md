@@ -32,7 +32,7 @@ No Windows: o Java 25 que vem com o Android Studio não funciona com o Gradle 8.
 
 ## Fontes de imagem
 
-Na tela, escolha a fonte:
+No menu **(+)** > **Configurar câmera**, escolha a fonte:
 
 | Fonte | O que usa | Para quê |
 |---|---|---|
@@ -79,6 +79,7 @@ Os CSVs já medidos e o script que os resume estão em [`dados/`](../dados/READM
 | `tela/TelaPrincipal.kt` | Tela Compose (`EstadoTela`, controles, diagnóstico dos óculos e botão PARAR) | `desenhar()` |
 | `tela/componentes/EsqueletoMao.kt` | Desenha os 21 pontos da mão por cima da câmera (verdes quando o gesto vale) | `desenhar()` |
 | `tela/componentes/MenuFab.kt` | FAB expansível ao lado do botão PARAR | — |
+| `tela/componentes/ModalCamera.kt` | Modal para escolher a fonte de vídeo (`celular`, `óculos`, `falsos`) | — |
 | `tela/componentes/ModalPonte.kt` | Modal com o endereço WebSocket da ponte e o botão Conectar | — |
 
 As regras do filtro e o protocolo precisam ficar iguais aos do Python ([`AGENTS.md`](../AGENTS.md#o-que-precisa-ficar-igual-em-vários-lugares)).

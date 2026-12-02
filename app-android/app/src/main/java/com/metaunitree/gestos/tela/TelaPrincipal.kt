@@ -42,6 +42,8 @@ import com.metaunitree.gestos.tela.componentes.AcaoFab
 import com.metaunitree.gestos.tela.componentes.AcoesFabExpandidas
 import com.metaunitree.gestos.tela.componentes.BotaoMenuFab
 import com.metaunitree.gestos.tela.componentes.Esqueleto
+import com.metaunitree.gestos.tela.componentes.ICONE_CAMERA
+import com.metaunitree.gestos.tela.componentes.ModalCamera
 import com.metaunitree.gestos.tela.componentes.ModalPonte
 import com.metaunitree.gestos.visao.MAPAS
 import com.metaunitree.gestos.visao.PontoMao
@@ -92,6 +94,7 @@ fun Tela(
     var fonte by remember { mutableStateOf(fonteInicial) }
     var menuAberto by remember { mutableStateOf(false) }
     var mostrarModalPonte by remember { mutableStateOf(false) }
+    var mostrarModalCamera by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (fonte == "celular") {
@@ -120,7 +123,7 @@ fun Tela(
             )
             Spacer(Modifier.height(6.dp))
             Text("última: ${e.ultima}", color = e.corUltima, fontSize = 16.sp)
-            Text("ponte: ${e.ponte}   ${e.fps} fps", color = Color.White, fontSize = 14.sp)
+            Text("ponte: ${e.ponte}   ${e.fps} fps   câmera: ${e.fonte}", color = Color.White, fontSize = 14.sp)
             if (e.oculos.isNotEmpty()) Text(e.oculos, color = AMARELO, fontSize = 14.sp)
         }
 
@@ -142,12 +145,6 @@ fun Tela(
                 .systemBarsPadding().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (f in FONTES) {
-                    FilterChip(selected = fonte == f, onClick = { fonte = f; aoTrocarFonte(f) }, label = { Text(f) })
-                }
-            }
-            // linha própria: ao lado das fontes, não cabia na largura do celular
             if (fonte == "óculos") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = aoRegistrar, modifier = Modifier.weight(1f)) { Text("Registrar") }
@@ -188,6 +185,14 @@ fun Tela(
             visivel = menuAberto,
             acoes = listOf(
                 AcaoFab(
+                    rotulo = "Configurar câmera",
+                    icone = ICONE_CAMERA,
+                    aoClicar = {
+                        menuAberto = false
+                        mostrarModalCamera = true
+                    },
+                ),
+                AcaoFab(
                     rotulo = "Configurar ponte",
                     icone = Icons.Default.Settings,
                     aoClicar = {
@@ -200,6 +205,18 @@ fun Tela(
                 .align(Alignment.BottomEnd)
                 .systemBarsPadding()
                 .padding(end = 12.dp, bottom = 92.dp),
+        )
+    }
+
+    if (mostrarModalCamera) {
+        ModalCamera(
+            fonteAtual = fonte,
+            aoSelecionar = { novaFonte ->
+                fonte = novaFonte
+                mostrarModalCamera = false
+                aoTrocarFonte(novaFonte)
+            },
+            aoFechar = { mostrarModalCamera = false },
         )
     }
 
