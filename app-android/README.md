@@ -75,7 +75,9 @@ Os CSVs já medidos e o script que os resume estão em [`dados/`](../dados/READM
 | `visao/FiltroGesto.kt` | Filtro anti-disparo e os mapas gesto -> ação | `filtro.py`, `MAPA` |
 | `rede/ClientePonte.kt` | WebSocket (OkHttp): ações, heartbeat e acks | `websockets` em `gesto_webcam.py` |
 | `dados/RegistroCsv.kt` | CSV com o gesto e a confiança de cada quadro | `--log` |
-| `MainActivity.kt` | Liga tudo e desenha a tela (Compose), com os 21 pontos da mão por cima da imagem (verdes quando o gesto vale), o diagnóstico dos óculos e o botão PARAR | `main()` e `desenhar()` |
+| `MainActivity.kt` | Liga tudo (ciclo de vida, permissões, fontes, reconhecedor e ponte) | `main()` |
+| `tela/TelaPrincipal.kt` | Tela Compose (`EstadoTela`, controles, diagnóstico dos óculos e botão PARAR) | `desenhar()` |
+| `tela/componentes/EsqueletoMao.kt` | Desenha os 21 pontos da mão por cima da câmera (verdes quando o gesto vale) | `desenhar()` |
 
 As regras do filtro e o protocolo precisam ficar iguais aos do Python ([`AGENTS.md`](../AGENTS.md#o-que-precisa-ficar-igual-em-vários-lugares)).
 
