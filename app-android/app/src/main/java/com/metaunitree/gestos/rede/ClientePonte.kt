@@ -1,6 +1,7 @@
-package com.metaunitree.gestos
+package com.metaunitree.gestos.rede
 
 import android.util.Log
+import com.metaunitree.gestos.visao.TAG
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response

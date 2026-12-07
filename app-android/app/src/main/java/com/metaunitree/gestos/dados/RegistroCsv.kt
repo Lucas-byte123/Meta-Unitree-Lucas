@@ -1,6 +1,8 @@
-package com.metaunitree.gestos
+package com.metaunitree.gestos.dados
 
 import android.content.Context
+import com.metaunitree.gestos.visao.Leitura
+import com.metaunitree.gestos.visao.TAG
 import android.util.Log
 import java.io.BufferedWriter
 import java.io.File

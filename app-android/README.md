@@ -20,7 +20,7 @@ adb shell am start -n com.metaunitree.gestos/.MainActivity
 
 Ou abra a pasta `app-android/` no Android Studio e aperte Run. O modelo `gesture_recognizer.task` é baixado sozinho no primeiro build, para `app/src/main/assets/` (fora do git).
 
-Pelo Wi-Fi, sem cabo: no campo "ponte" do app, `ws://<ip-do-PC>:8765` (no Mac: `ipconfig getifaddr en0`) e Conectar. No emulador, `ws://10.0.2.2:8765`.
+Pelo Wi-Fi, sem cabo: no menu **(+)** > **Configurar ponte** do app, `ws://<ip-do-PC>:8765` (no Mac: `ipconfig getifaddr en0`) e **Conectar**. No emulador, `ws://10.0.2.2:8765`.
 
 Testes (os mesmos casos de `mvp-gesto/tests/test_filtro.py`, mais o conversor de imagem dos óculos):
 
@@ -32,7 +32,7 @@ No Windows: o Java 25 que vem com o Android Studio não funciona com o Gradle 8.
 
 ## Fontes de imagem
 
-Na tela, escolha a fonte:
+No menu **(+)** > **Configurar câmera**, escolha a fonte:
 
 | Fonte | O que usa | Para quê |
 |---|---|---|
@@ -43,9 +43,9 @@ Na tela, escolha a fonte:
 Para os óculos de verdade, uma vez só:
 1. No app Meta AI: **Configurações > Informações do app**, tocar 5 vezes no **número da versão** e ligar o **Developer Mode** ([Meta](https://wearables.developer.meta.com/docs/develop/dat/getting-started-toolkit/)). Com ele, o app roda sem os IDs do Wearables Developer Center (valores vazios em `app/build.gradle.kts`, como no app de exemplo da Meta).
 2. Óculos pareados e conectados no Meta AI.
-3. No nosso app, fonte `óculos` e **Registrar**: abre o Meta AI para aprovar. Depois, o Meta AI pede a permissão de câmera dos óculos.
+3. No nosso app, no menu **(+)** > **Configurar óculos**, toque em **Registrar no Meta AI**: abre o Meta AI para aprovar. Depois, em **Configurar câmera**, escolha `óculos` (o Meta AI pede a permissão de câmera na primeira vez).
 
-Só um app de terceiros fica registrado por vez no Developer Mode: registrar o nosso desregistra o app de exemplo da Meta, e vice-versa. O botão **Atualizar óculos** abre no Meta AI a atualização do componente do SDK que roda nos óculos. Se a câmera dos óculos parar com `..._UPDATE_REQUIRED`, veja os [problemas conhecidos](../docs/operacao.md#problemas-conhecidos).
+Só um app de terceiros fica registrado por vez no Developer Mode: registrar o nosso desregistra o app de exemplo da Meta, e vice-versa. No mesmo modal, **Atualizar óculos** abre no Meta AI a atualização do componente do SDK que roda nos óculos. Se a câmera dos óculos parar com `..._UPDATE_REQUIRED`, veja os [problemas conhecidos](../docs/operacao.md#problemas-conhecidos).
 
 O app anota no log (tag `gestos`) o que o SDK sabe dos óculos: registro, Developer Mode, firmware, compatibilidade, conexão e bateria:
 
@@ -66,14 +66,14 @@ Os CSVs já medidos e o script que os resume estão em [`dados/`](../dados/READM
 
 ## Salvar quadros para o apontar
 
-Para os experimentos do [apontar](../docs/apontar.md), o app salva os quadros que recebe em PNG:
+Para os experimentos do [apontar](../docs/apontar.md), o app salva os quadros que recebe em PNG. Os botões aparecem acima do PARAR pelo menu **(+)** > **Foto e Gravar (apontar)**; gravando, ficam sempre à vista:
 
 | Botão | O que faz | Pasta |
 |---|---|---|
 | Foto | Salva o próximo quadro. Para calibrar: ~20 fotos do tabuleiro | `quadros/fotos_<início do app>_<largura>x<altura>/` |
 | Gravar | Salva ~5 quadros por segundo até tocar em "Parar gravação" | `quadros/gravacao_<início>_<largura>x<altura>/` |
 
-Com a fonte `óculos` ou `falsos`, os botões baixa, média e alta trocam a resolução do vídeo dos óculos (`VideoQuality` `LOW`, `MEDIUM`, `HIGH` do SDK). A resolução real aparece na linha da ponte. Só a baixa (360x640) foi medida até agora. Cada pasta tem um `quadros.csv` com arquivo, hora e tamanho. Para puxar:
+Em **(+)** > **Configurar câmera**, com a fonte `óculos` ou `falsos`, a escolha baixa, média ou alta troca a resolução do vídeo dos óculos (`VideoQuality` `LOW`, `MEDIUM`, `HIGH` do SDK). A resolução real aparece na linha da ponte. Só a baixa (360x640) foi medida até agora. Cada pasta tem um `quadros.csv` com arquivo, hora e tamanho. Para puxar:
 
 ```
 cd mvp-gesto
@@ -84,15 +84,21 @@ adb pull /sdcard/Android/data/com.metaunitree.gestos/files/quadros .   # cria ou
 
 | Arquivo | O que faz | No Python |
 |---|---|---|
-| `FonteDeFrames.kt` | Interface da fonte de frames e `CameraCelular` (CameraX, 640x480, imagem já girada) | `cv2.VideoCapture` |
-| `CameraOculos.kt` | Câmera dos óculos pelo SDK Meta DAT 1.0.1: registro no Meta AI, permissão, sessão e stream. Também os óculos falsos do MockDeviceKit | — |
-| `ConversorI420.kt` | Quadro dos óculos (YUV I420) -> Bitmap | — |
-| `ReconhecedorGesto.kt` | MediaPipe Gesture Recognizer em `LIVE_STREAM` | `recognize_for_video` |
-| `FiltroGesto.kt` | Filtro anti-disparo e os mapas gesto -> ação | `filtro.py`, `MAPA` |
-| `ClientePonte.kt` | WebSocket (OkHttp): ações, heartbeat e acks | `websockets` em `gesto_webcam.py` |
-| `RegistroCsv.kt` | CSV com o gesto e a confiança de cada quadro | `--log` |
-| `GravadorQuadros.kt` | Foto e Gravar: quadros em PNG para o apontar | `apontar_quadros.py --quadros` lê |
-| `MainActivity.kt` | Liga tudo e desenha a tela (Compose), com os 21 pontos da mão por cima da imagem (verdes quando o gesto vale), o diagnóstico dos óculos e o botão PARAR | `main()` e `desenhar()` |
+| `camera/FonteDeFrames.kt` | Interface da fonte de frames e `CameraCelular` (CameraX, 640x480, imagem já girada) | `cv2.VideoCapture` |
+| `camera/CameraOculos.kt` | Câmera dos óculos pelo SDK Meta DAT 1.0.1: registro no Meta AI, permissão, sessão e stream. Também os óculos falsos do MockDeviceKit | — |
+| `camera/ConversorI420.kt` | Quadro dos óculos (YUV I420) -> Bitmap | — |
+| `visao/ReconhecedorGesto.kt` | MediaPipe Gesture Recognizer em `LIVE_STREAM` | `recognize_for_video` |
+| `visao/FiltroGesto.kt` | Filtro anti-disparo e os mapas gesto -> ação | `filtro.py`, `MAPA` |
+| `rede/ClientePonte.kt` | WebSocket (OkHttp): ações, heartbeat e acks | `websockets` em `gesto_webcam.py` |
+| `dados/RegistroCsv.kt` | CSV com o gesto e a confiança de cada quadro | `--log` |
+| `dados/GravadorQuadros.kt` | Foto e Gravar: quadros em PNG para o apontar | `apontar_quadros.py --quadros` lê |
+| `MainActivity.kt` | Liga tudo (ciclo de vida, permissões, fontes, reconhecedor e ponte) | `main()` |
+| `tela/TelaPrincipal.kt` | Tela Compose (`EstadoTela`, controles, diagnóstico dos óculos e botão PARAR) | `desenhar()` |
+| `tela/componentes/EsqueletoMao.kt` | Desenha os 21 pontos da mão por cima da câmera (verdes quando o gesto vale) | `desenhar()` |
+| `tela/componentes/MenuFab.kt` | FAB expansível ao lado do botão PARAR | — |
+| `tela/componentes/ModalCamera.kt` | Modal para escolher a fonte de vídeo (`celular`, `óculos`, `falsos`) e a resolução dos óculos | — |
+| `tela/componentes/ModalOculos.kt` | Modal com ações de registro e atualização dos óculos no Meta AI | — |
+| `tela/componentes/ModalPonte.kt` | Modal com o endereço WebSocket da ponte e o botão Conectar | — |
 
 As regras do filtro e o protocolo precisam ficar iguais aos do Python ([`AGENTS.md`](../AGENTS.md#o-que-precisa-ficar-igual-em-vários-lugares)).
 

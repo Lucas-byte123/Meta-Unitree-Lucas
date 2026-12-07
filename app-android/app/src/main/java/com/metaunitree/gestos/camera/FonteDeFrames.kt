@@ -1,4 +1,4 @@
-package com.metaunitree.gestos
+package com.metaunitree.gestos.camera
 
 import android.content.Context
 import android.graphics.Bitmap

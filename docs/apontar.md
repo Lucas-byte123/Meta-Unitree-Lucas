@@ -88,8 +88,8 @@ O que muda em segurança: até agora, todo movimento parava sozinho em 1 s se o 
 
 | Tarefa | Situação | O que faz |
 |---|---|---|
-| Salvar quadros | Feito em 19/11/2026, compilado e com testes; **ainda não rodado no celular** | Botões Foto (um quadro, para a calibração) e Gravar (~5 por segundo), em PNG, numa pasta por resolução. Copiar para o PC com `adb pull` ([README do app](../app-android/README.md#salvar-quadros-para-o-apontar)) |
-| Escolher a resolução | Idem | Botões baixa, média e alta com a fonte `óculos` ou `falsos` (`VideoQuality` `LOW`, `MEDIUM` e `HIGH` do SDK 1.0.1, conferido no pacote). A linha da ponte mostra a resolução real. Só a baixa foi medida: 360x640 a 15 fps, em 05/11/2026 |
+| Salvar quadros | Feito em 19/11/2026, compilado e com testes; **ainda não rodado no celular** | Botões Foto (um quadro, para a calibração) e Gravar (~5 por segundo), no menu (+) > Foto e Gravar, em PNG, numa pasta por resolução. Copiar para o PC com `adb pull` ([README do app](../app-android/README.md#salvar-quadros-para-o-apontar)) |
+| Escolher a resolução | Idem | Baixa, média e alta em (+) > Configurar câmera, com a fonte `óculos` ou `falsos` (`VideoQuality` `LOW`, `MEDIUM` e `HIGH` do SDK 1.0.1, conferido no pacote). A linha da ponte mostra a resolução real. Só a baixa foi medida: 360x640 a 15 fps, em 05/11/2026 |
 | Modo apontar | Fase 5, depois do E5 | Detecção da tag e as contas no celular (OpenCV para Android, que tem o mesmo módulo; conferir quanto ele aumenta o APK). Desenha a tag, a reta e o alvo; trava o alvo; espera a confirmação; manda o `ir_para` e mostra o progresso |
 | Testes das contas | Fase 5 | As contas da `geometria.py` portadas para Kotlin, com os mesmos casos de teste, como já é feito com o filtro |
 
