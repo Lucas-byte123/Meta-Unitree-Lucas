@@ -1,6 +1,22 @@
 package com.metaunitree.gestos
 
 import android.Manifest
+import com.metaunitree.gestos.camera.CameraCelular
+import com.metaunitree.gestos.camera.CameraOculos
+import com.metaunitree.gestos.camera.FonteDeFrames
+import com.metaunitree.gestos.dados.RegistroCsv
+import com.metaunitree.gestos.rede.ClientePonte
+import com.metaunitree.gestos.tela.AMARELO
+import com.metaunitree.gestos.tela.EstadoTela
+import com.metaunitree.gestos.tela.FONTES
+import com.metaunitree.gestos.tela.Tela
+import com.metaunitree.gestos.tela.VERDE
+import com.metaunitree.gestos.tela.VERMELHO
+import com.metaunitree.gestos.visao.FiltroGesto
+import com.metaunitree.gestos.visao.Leitura
+import com.metaunitree.gestos.visao.MAPAS
+import com.metaunitree.gestos.visao.ReconhecedorGesto
+import com.metaunitree.gestos.visao.TAG
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock
@@ -11,48 +27,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -69,32 +47,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-
-private val VERDE = Color(0xFF50C850)
-private val VERMELHO = Color(0xFFE63C3C)
-private val AMARELO = Color(0xFFFFC800)
-
-/** Tudo que a tela mostra. */
-data class EstadoTela(
-    val gesto: String = "sem mão",
-    val acaoDoGesto: String? = null,
-    val gestoValido: Boolean = false,
-    val progresso: Float = 0f,
-    val ultima: String = "-",
-    val corUltima: Color = Color.White,
-    val ponte: String = "desconectada",
-    val fps: Int = 0,
-    val maos: List<List<PontoMao>> = emptyList(),
-    val larguraImagem: Int = 0,
-    val alturaImagem: Int = 0,
-    val espelhar: Boolean = false, // a pré-visualização da câmera frontal é espelhada; a imagem analisada, não
-    val fonte: String = "celular",
-    val oculos: String = "",          // estado do SDK dos óculos, para mostrar na tela
-    val quadro: android.graphics.Bitmap? = null, // último quadro dos óculos (no celular, a tela usa o PreviewView)
-)
-
-// De onde vêm os quadros: câmera do celular, óculos, ou óculos falsos do SDK (câmera do celular passando pelo SDK).
-val FONTES = listOf("celular", "óculos", "falsos")
 
 class MainActivity : ComponentActivity() {
     private val estado = MutableStateFlow(EstadoTela())
@@ -126,6 +78,7 @@ class MainActivity : ComponentActivity() {
     private var esperaPermissao: CancellableContinuation<PermissionStatus>? = null
     private val travaPermissao = Mutex()
     private val pedirPermissaoOculos = registerForActivityResult(Wearables.RequestPermissionContract()) { r ->
+        r.onFailure { e, _ -> Log.w(TAG, "permissão dos óculos falhou: $e (${e.description})") }
         esperaPermissao?.resume(r.getOrDefault(PermissionStatus.Denied))
         esperaPermissao = null
     }
@@ -374,140 +327,5 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val HEARTBEAT_MS = 100L
-    }
-}
-
-@Composable
-private fun Tela(
-    e: EstadoTela,
-    preview: PreviewView,
-    enderecoInicial: String,
-    roboInicial: String,
-    aoConectar: (String) -> Unit,
-    aoTrocarRobo: (String) -> Unit,
-    aoTrocarCamera: () -> Unit,
-    fonteInicial: String,
-    aoTrocarFonte: (String) -> Unit,
-    aoRegistrar: () -> Unit,
-    aoAtualizarOculos: () -> Unit,
-    aoParar: () -> Unit,
-) {
-    var endereco by remember { mutableStateOf(enderecoInicial) }
-    var robo by remember { mutableStateOf(roboInicial) }
-    var fonte by remember { mutableStateOf(fonteInicial) }
-
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (fonte == "celular") {
-            AndroidView(factory = { preview }, modifier = Modifier.fillMaxSize())
-        } else {
-            // Crop = o mesmo corte do PreviewView (FILL_CENTER), então o Esqueleto alinha igual
-            e.quadro?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-        }
-        Esqueleto(e, cor = if (e.gestoValido && e.acaoDoGesto != null) VERDE else AMARELO)
-
-        Column(
-            Modifier.fillMaxWidth().background(Color(0xAA000000)).systemBarsPadding().padding(12.dp)
-        ) {
-            val linha = e.gesto + (e.acaoDoGesto?.let { "  →  $it" } ?: "")
-            Text(
-                linha,
-                color = if (e.gestoValido && e.acaoDoGesto != null) VERDE else Color.White,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(6.dp))
-            LinearProgressIndicator(
-                progress = { e.progresso },
-                modifier = Modifier.fillMaxWidth().height(8.dp),
-                color = VERDE,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text("última: ${e.ultima}", color = e.corUltima, fontSize = 16.sp)
-            Text("ponte: ${e.ponte}   ${e.fps} fps", color = Color.White, fontSize = 14.sp)
-            if (e.oculos.isNotEmpty()) Text(e.oculos, color = AMARELO, fontSize = 14.sp)
-        }
-
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xAA000000))
-                .systemBarsPadding().imePadding().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = endereco,
-                    onValueChange = { endereco = it },
-                    label = { Text("ponte") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { aoConectar(endereco.trim()) }) { Text("Conectar") }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (f in FONTES) {
-                    FilterChip(selected = fonte == f, onClick = { fonte = f; aoTrocarFonte(f) }, label = { Text(f) })
-                }
-            }
-            // linha própria: ao lado das fontes, não cabia na largura do celular
-            if (fonte == "óculos") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = aoRegistrar, modifier = Modifier.weight(1f)) { Text("Registrar") }
-                    OutlinedButton(onClick = aoAtualizarOculos, modifier = Modifier.weight(1f)) { Text("Atualizar óculos") }
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (r in MAPAS.keys) {
-                    FilterChip(
-                        selected = robo == r,
-                        onClick = { robo = r; aoTrocarRobo(r) },
-                        label = { Text(r) },
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                if (fonte == "celular") OutlinedButton(onClick = aoTrocarCamera) { Text("Trocar câmera") }
-            }
-            Button(
-                onClick = aoParar,
-                colors = ButtonDefaults.buttonColors(containerColor = VERMELHO, contentColor = Color.White),
-                modifier = Modifier.fillMaxWidth().height(72.dp),
-            ) {
-                Text("PARAR", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-// Ligações entre os 21 pontos da mão do MediaPipe (punho = 0, pontas dos dedos = 4, 8, 12, 16, 20).
-private val LIGACOES_MAO = listOf(
-    0 to 1, 1 to 2, 2 to 3, 3 to 4,
-    0 to 5, 5 to 6, 6 to 7, 7 to 8,
-    5 to 9, 9 to 10, 10 to 11, 11 to 12,
-    9 to 13, 13 to 14, 14 to 15, 15 to 16,
-    13 to 17, 17 to 18, 18 to 19, 19 to 20, 0 to 17,
-)
-
-/** Desenha a mão que o MediaPipe vê, por cima da câmera. Verde quando o gesto vale. */
-@Composable
-private fun Esqueleto(e: EstadoTela, cor: Color) {
-    if (e.maos.isEmpty() || e.larguraImagem == 0) return
-    Canvas(Modifier.fillMaxSize()) {
-        // a pré-visualização preenche a tela cortando as bordas (FILL_CENTER); a mesma conta aqui
-        val escala = maxOf(size.width / e.larguraImagem, size.height / e.alturaImagem)
-        val dx = (size.width - e.larguraImagem * escala) / 2
-        val dy = (size.height - e.alturaImagem * escala) / 2
-        fun ponto(p: PontoMao): Offset {
-            val x = p.x * e.larguraImagem * escala + dx
-            return Offset(if (e.espelhar) size.width - x else x, p.y * e.alturaImagem * escala + dy)
-        }
-        for (mao in e.maos) {
-            if (mao.size < 21) continue
-            for ((a, b) in LIGACOES_MAO) drawLine(cor, ponto(mao[a]), ponto(mao[b]), strokeWidth = 6f)
-            for (p in mao) drawCircle(Color.White, radius = 9f, center = ponto(p))
-        }
     }
 }

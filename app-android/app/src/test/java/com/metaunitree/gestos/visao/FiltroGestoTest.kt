@@ -1,4 +1,4 @@
-package com.metaunitree.gestos
+package com.metaunitree.gestos.visao
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

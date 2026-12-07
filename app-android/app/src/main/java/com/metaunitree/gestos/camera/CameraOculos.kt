@@ -1,6 +1,7 @@
-package com.metaunitree.gestos
+package com.metaunitree.gestos.camera
 
 import android.content.Context
+import com.metaunitree.gestos.visao.TAG
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Log
@@ -12,7 +13,9 @@ import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.selectors.AutoDeviceSelector
 import com.meta.wearable.dat.core.session.DeviceSession
 import com.meta.wearable.dat.core.session.DeviceSessionState
+import com.meta.wearable.dat.core.types.DatResult
 import com.meta.wearable.dat.core.types.Permission
+import com.meta.wearable.dat.core.types.PermissionError
 import com.meta.wearable.dat.core.types.PermissionStatus
 import com.meta.wearable.dat.core.types.RegistrationState
 import com.meta.wearable.dat.mockdevice.MockDeviceKit
@@ -22,6 +25,7 @@ import com.meta.wearable.dat.mockdevice.api.camera.CameraFacing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -61,13 +65,64 @@ class CameraOculos(
                 aoMudarEstado("óculos: app não registrado no Meta AI (toque em Registrar)")
                 return@launch
             }
-            val status = Wearables.checkPermissionStatus(Permission.CAMERA).getOrNull()
-            val permitido = status == PermissionStatus.Granted || pedirPermissao(Permission.CAMERA) == PermissionStatus.Granted
-            if (!permitido) {
-                aoMudarEstado("óculos: sem permissão de câmera no Meta AI")
-                return@launch
-            }
+            if (!verificarPermissaoCamera()) return@launch
             abrirSessao(aoChegarFrame)
+        }
+    }
+
+    /**
+     * A permissão ("Sempre permitir") fica nos óculos/Meta AI e é consultada via Bluetooth.
+     * Logo após abrir o app, `Wearables.devices` ainda pode estar vazio ou desconectado; sem
+     * esperar o dispositivo, `checkPermissionStatus` falha com NO_DEVICE/NO_DEVICE_WITH_CONNECTION
+     * e um `.getOrNull()` abriria o Meta AI pedindo permissão à toa em todo reinício.
+     */
+    private suspend fun verificarPermissaoCamera(): Boolean {
+        aoMudarEstado("óculos: procurando dispositivo...")
+        val encontrouDispositivo = withTimeoutOrNull(ESPERA_DISPOSITIVO_MS) {
+            Wearables.devices.first { it.isNotEmpty() }
+        } != null
+        if (!encontrouDispositivo) {
+            Log.w(TAG, "nenhum óculos encontrado em ${ESPERA_DISPOSITIVO_MS} ms")
+            aoMudarEstado("óculos: nenhum dispositivo encontrado (ligue os óculos / Bluetooth)")
+            return false
+        }
+
+        val resultado = consultarPermissaoComEspera()
+        var status: PermissionStatus? = null
+        var erro: PermissionError? = null
+        resultado.onSuccess { status = it }.onFailure { e, _ -> erro = e }
+
+        Log.i(TAG, "checkPermissionStatus(CAMERA) -> status=$status erro=$erro")
+
+        return when (status) {
+            PermissionStatus.Granted -> true
+            PermissionStatus.Denied -> {
+                val resposta = pedirPermissao(Permission.CAMERA)
+                if (resposta != PermissionStatus.Granted) {
+                    aoMudarEstado("óculos: sem permissão de câmera no Meta AI")
+                    false
+                } else {
+                    true
+                }
+            }
+            null -> {
+                aoMudarEstado("óculos: ${erro?.description ?: "erro ao checar permissão"}")
+                false
+            }
+        }
+    }
+
+    private suspend fun consultarPermissaoComEspera(): DatResult<PermissionStatus, PermissionError> {
+        val prazo = SystemClock.uptimeMillis() + ESPERA_CONEXAO_MS
+        while (true) {
+            val res = Wearables.checkPermissionStatus(Permission.CAMERA)
+            val erro = res.errorOrNull()
+            if (erro != PermissionError.NO_DEVICE && erro != PermissionError.NO_DEVICE_WITH_CONNECTION) {
+                return res
+            }
+            if (SystemClock.uptimeMillis() >= prazo) return res
+            aoMudarEstado("óculos: conectando...")
+            delay(INTERVALO_TENTATIVA_MS)
         }
     }
 
@@ -141,6 +196,10 @@ class CameraOculos(
     }
 
     companion object {
+        private const val ESPERA_DISPOSITIVO_MS = 5000L
+        private const val ESPERA_CONEXAO_MS = 5000L
+        private const val INTERVALO_TENTATIVA_MS = 300L
+
         /** Desliga os óculos falsos (eles usam a câmera traseira e disputam com o CameraX). */
         fun desligarFalsos(context: Context) {
             val kit = MockDeviceKit.getInstance(context)
